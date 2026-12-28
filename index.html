@@ -1,0 +1,4024 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Rekap Absensi Karyawan</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --navy: #0f172a;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      text-decoration: none;
+    }
+    .mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .mode-dot.demo { background: #f59e0b; }
+
+    /* Nav Tabs */
+    .nav-wrap {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 64px;
+      z-index: 30;
+    }
+    .nav-tabs {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      gap: 4px;
+      padding: 0 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-soft);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 13px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2.5px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface-alt); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .card-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+
+    /* Forms & Inputs */
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="date"], input[type="month"], input[type="number"], select, textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 13.5px;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    textarea.wa-input {
+      min-height: 190px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    .btn-danger-soft:hover:not(:disabled) { background: #fee2e2; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-C { background: #dbeafe; color: #1e40af; }
+    .badge-I { background: #fef3c7; color: #92400e; }
+    .badge-S { background: #ffedd5; color: #9a3412; }
+    .badge-A { background: #fee2e2; color: #991b1b; }
+    .badge-DL { background: #ede9fe; color: #5b21b6; }
+    .badge-O { background: #e2e8f0; color: #334155; }
+    .badge-T { background: #fef9c3; color: #854d0e; }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .badge-err { background: var(--danger-soft); color: var(--danger); }
+    .badge-muted { background: #f1f5f9; color: var(--text-soft); }
+
+    /* Alerts */
+    .alert {
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+    .alert-info { background: var(--primary-soft); color: #1e40af; border-color: #bfdbfe; }
+    .alert-warn { background: var(--warning-soft); color: #92400e; border-color: #fde68a; }
+    .alert-success { background: var(--success-soft); color: #065f46; border-color: #a7f3d0; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: 0; }
+    tr:hover td { background: #f8fafc; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    /* KPI */
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--text-soft); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }
+
+    /* Division Grid */
+    .div-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+    }
+    .div-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+    }
+    .div-card:hover { transform: translateY(-1px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+    .div-card.reported { border-left: 4px solid var(--success); background: #f0fdf4; }
+    .div-card.partial { border-left: 4px solid var(--warning); background: #fffbeb; }
+    .div-card.pending { border-left: 4px solid #cbd5e1; }
+    .div-card-name { font-weight: 700; font-size: 13.5px; }
+    .div-card-meta { font-size: 12px; color: var(--text-muted); }
+
+    /* Parsed Report Card */
+    .parsed-card {
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 15px;
+      background: #fff;
+      margin-bottom: 14px;
+    }
+    .parsed-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* SPV Checklist */
+    .emp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      background: #fff;
+      flex-wrap: wrap;
+    }
+    .emp-row.is-absent { background: #fffbeb; border-color: #fcd34d; }
+    .emp-name { font-weight: 600; font-size: 13.5px; }
+    .pill-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .status-pill {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .status-pill.selected-H { background: var(--success); border-color: var(--success); color: #fff; }
+    .status-pill.selected-C { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .status-pill.selected-I { background: #d97706; border-color: #d97706; color: #fff; }
+    .status-pill.selected-S { background: #ea580c; border-color: #ea580c; color: #fff; }
+    .status-pill.selected-A { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .status-pill.selected-DL { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .status-pill.selected-O { background: #475569; border-color: #475569; color: #fff; }
+    .status-pill.selected-T { background: #ca8a04; border-color: #ca8a04; color: #fff; }
+    .note-input-wrap { width: 100%; margin-top: 6px; }
+
+    /* Sub-tabs */
+    .subtabs {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+      margin-bottom: 14px;
+    }
+    .subtab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .subtab-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 360px;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.error { background: var(--danger); }
+    #toast.success { background: var(--success); }
+
+    /* Loader overlay */
+    .loading-inline {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    /* Login Page */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(800px circle at 15% 15%, rgba(37, 99, 235, 0.22), transparent 55%),
+        radial-gradient(700px circle at 85% 85%, rgba(16, 185, 129, 0.14), transparent 55%),
+        #0b1120;
+    }
+    .login-shell {
+      width: 100%;
+      max-width: 840px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px -12px rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .login-aside {
+      background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 65%, #1d4ed8 100%);
+      color: #fff;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-aside::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+      background-size: 20px 20px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .login-brand {
+      position: relative;
+      z-index: 1;
+    }
+    .login-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
+    }
+    .login-aside h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .login-aside p.aside-sub {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+    .login-features {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin: 28px 0;
+    }
+    .login-feat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+    .login-feat-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: #93c5fd;
+    }
+    .login-aside-foot {
+      position: relative;
+      z-index: 1;
+      font-size: 11.5px;
+      color: #94a3b8;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 14px;
+    }
+    .login-card {
+      padding: 36px 32px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .login-head { margin-bottom: 20px; }
+    .login-head h2 { margin: 0; font-size: 21px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .login-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-soft); }
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+    .role-switch-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .role-switch-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .login-field { margin-bottom: 15px; }
+    .input-icon-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon-left {
+      position: absolute;
+      left: 12px;
+      color: var(--text-soft);
+      display: flex;
+      pointer-events: none;
+    }
+    .input-icon-wrap input {
+      padding-left: 38px;
+      padding-right: 40px;
+      height: 42px;
+      border-radius: 10px;
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+    .input-icon-wrap input:focus {
+      background: #ffffff;
+    }
+    .toggle-pass-btn {
+      position: absolute;
+      right: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      border-radius: 6px;
+    }
+    .toggle-pass-btn:hover { color: var(--text); background: #e2e8f0; }
+    .login-submit-btn {
+      width: 100%;
+      height: 44px;
+      font-size: 14px;
+      border-radius: 10px;
+      margin-top: 6px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+    .login-err {
+      display: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .login-hint {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-soft);
+      text-align: center;
+    }
+    @media (max-width: 768px) {
+      .login-shell { grid-template-columns: 1fr; max-width: 420px; }
+      .login-aside { padding: 24px 22px; }
+      .login-features { display: none; }
+      .login-aside-foot { display: none; }
+      .login-card { padding: 26px 22px; }
+    }
+
+    /* HRD Dashboard */
+    .dash-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    .dash-hero h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .dash-hero p { margin: 4px 0 0; font-size: 12.5px; color: #cbd5e1; }
+    .bar-list { display: flex; flex-direction: column; gap: 9px; }
+    .bar-row { display: grid; grid-template-columns: 120px 1fr 48px; align-items: center; gap: 10px; font-size: 12.5px; }
+    .bar-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-radius: 999px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 700; color: var(--text-muted); }
+
+    .trend-wrap {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+      height: 145px;
+      padding-top: 18px;
+    }
+    .trend-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .trend-count { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .trend-bar {
+      width: 100%;
+      max-width: 34px;
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      border-radius: 6px 6px 3px 3px;
+      min-height: 4px;
+      transition: height 0.25s ease;
+    }
+    .trend-bar.zero { background: #e2e8f0; }
+    .trend-lbl { font-size: 11px; color: var(--text-soft); white-space: nowrap; }
+
+    @media print {
+      .topbar, .nav-wrap, .btn, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border-color: #cbd5e1; break-inside: avoid; }
+    }
+
+    @media (max-width: 768px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .nav-wrap { top: 62px; }
+      .card { padding: 14px; }
+      .bar-row { grid-template-columns: 95px 1fr 40px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-shell">
+      <div class="login-aside">
+        <div class="login-brand">
+          <div class="login-logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+          <h1>Sistem Rekap Absensi</h1>
+          <p class="aside-sub">Pusat monitoring kehadiran karyawan, integrasi cuti HRD, dan laporan harian divisi.</p>
+        </div>
+
+        <div class="login-features">
+          <div class="login-feat-item">
+            <span class="login-feat-dot">✓</span>
+            <span>Dashboard HRD &amp; peringatan dini ketidakhadiran</span>
+          </div>
+          <div class="login-feat-item">
+            <span class="login-feat-dot">✓</span>
+            <span>Sinkronisasi otomatis Approval HRD Sistem Cuti</span>
+          </div>
+          <div class="login-feat-item">
+            <span class="login-feat-dot">✓</span>
+            <span>Terhubung real-time ke Google Sheets &amp; Bot WA</span>
+          </div>
+        </div>
+
+        <div class="login-aside-foot">
+          Gunakan akun HRD atau Supervisor yang terdaftar di Google Sheets.
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="login-head">
+          <h2>Selamat Datang</h2>
+          <p>Pilih peran lalu masuk ke akun Anda</p>
+        </div>
+
+        <div class="role-switch" role="tablist">
+          <button type="button" class="role-switch-btn active" data-login-role="HRD">Admin HRD</button>
+          <button type="button" class="role-switch-btn" data-login-role="SPV">Supervisor</button>
+        </div>
+
+        <div id="loginError" class="login-err"></div>
+
+        <form id="loginForm" autocomplete="on">
+          <div class="login-field">
+            <label class="field-label" for="loginUsername">Username</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" id="loginUsername" placeholder="Masukkan username" required autocomplete="username" />
+            </div>
+          </div>
+
+          <div class="login-field">
+            <label class="field-label" for="loginPassword">Password / PIN</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="loginPassword" placeholder="Masukkan password" required autocomplete="current-password" />
+              <button type="button" class="toggle-pass-btn" id="btnTogglePass" title="Tampilkan / sembunyikan password" aria-label="Tampilkan password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary login-submit-btn" id="btnLoginSubmit">
+            Masuk ke Sistem
+          </button>
+        </form>
+
+        <div class="login-hint">
+          Atur atau ubah password di menu Google Sheets:<br />
+          <b>📋 Rekap Absensi → 🔐 Konfigurasi Login HRD &amp; SPV</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div id="appShell" style="display:none;">
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">RA</div>
+        <div>
+          <h1>Rekap Absensi Karyawan</h1>
+          <p>Otomatis terhubung ke Spreadsheet &amp; parser laporan WhatsApp</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <a id="sheetLink" href="#" target="_blank" rel="noopener" class="mode-pill" style="display:none;">
+          📊 Buka Google Sheets
+        </a>
+        <span class="mode-pill" id="modeBadge">
+          <span class="mode-dot" id="modeDot"></span>
+          <span id="modeText">Memuat...</span>
+        </span>
+        <span class="mode-pill" id="userRoleBadge" style="background:rgba(59,130,246,0.28); color:#fff;">
+          👤 <span id="userRoleText">HRD</span>
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnLogout" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Tabs -->
+  <nav class="nav-wrap">
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="hrd" data-role="HRD">🏠 Dashboard HRD</button>
+      <button class="tab-btn" data-tab="parser">📋 Paste Chat WA</button>
+      <button class="tab-btn" data-tab="form">📝 Form Input SPV</button>
+      <button class="tab-btn" data-tab="rekap" data-role="HRD">📊 Monitoring &amp; Rekap</button>
+      <button class="tab-btn" data-tab="cuti" data-role="HRD">🗓️ Data Cuti</button>
+      <button class="tab-btn" data-tab="karyawan" data-role="HRD">👥 Master Karyawan</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== TAB 0: DASHBOARD HRD ==================== -->
+    <section id="tab-hrd" class="section active">
+      <div class="dash-hero">
+        <div>
+          <h2 id="hrdHeroTitle">Dashboard Eksekutif HRD</h2>
+          <p id="hrdHeroSub">Ringkasan kehadiran harian, kepatuhan divisi, integrasi cuti, dan peringatan dini.</p>
+        </div>
+        <div class="btn-row no-print">
+          <button class="btn btn-outline btn-sm" id="btnHrdRefresh" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.28);">🔄 Muat Ulang</button>
+          <button class="btn btn-outline btn-sm" id="btnHrdSyncCuti" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.28);">🗓️ Sync Cuti</button>
+          <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Cetak / PDF</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 16px;">
+        <div class="kpi">
+          <div class="kpi-label">Kehadiran Hari Ini</div>
+          <div class="kpi-val" style="color:var(--success);" id="hrdKpiRate">100%</div>
+          <div class="kpi-sub" id="hrdKpiRateSub">0 hadir dari 0 aktif</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Kepatuhan Lapor Divisi</div>
+          <div class="kpi-val" id="hrdKpiCompliance">0/0</div>
+          <div class="kpi-sub" id="hrdKpiComplianceSub">0 belum lapor</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cuti Disetujui HRD (Hari Ini)</div>
+          <div class="kpi-val" style="color:var(--primary);" id="hrdKpiCuti">0</div>
+          <div class="kpi-sub" id="hrdKpiCutiSub">Dari Sistem Cuti</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Ketidakhadiran Bulan Ini</div>
+          <div class="kpi-val" style="color:var(--warning);" id="hrdKpiMonth">0</div>
+          <div class="kpi-sub" id="hrdKpiMonthSub">C:0 I:0 S:0 A:0</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Ketidakhadiran per Divisi (Bulan Ini)</h3>
+              <p class="card-sub">Akumulasi C + I + S + A bulan berjalan</p>
+            </div>
+            <button class="btn btn-outline btn-sm no-print" onclick="switchTab('rekap')">Detail</button>
+          </div>
+          <div id="hrdDivChart" class="bar-list"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Tren Ketidakhadiran 7 Hari Terakhir</h3>
+              <p class="card-sub">Total catatan tidak hadir per hari</p>
+            </div>
+          </div>
+          <div id="hrdTrendChart" class="trend-wrap"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">⏰ Divisi / Shift Belum Lapor Hari Ini</h3>
+              <p class="card-sub">Klik divisi untuk langsung input laporan</p>
+            </div>
+          </div>
+          <div id="hrdPendingBox"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">⚠️ Karyawan Perlu Perhatian (Bulan Ini)</h3>
+              <p class="card-sub">Alpha ≥ 1×, Sakit ≥ 3×, atau Total (C+I+S+A) ≥ 3×</p>
+            </div>
+          </div>
+          <div id="hrdAlertEmpBox"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">🗓️ Ringkasan Cuti Disetujui HRD Terbaru</h3>
+            <p class="card-sub">Data tersinkron dari Spreadsheet Sistem Cuti Anda</p>
+          </div>
+          <button class="btn btn-outline btn-sm no-print" onclick="switchTab('cuti')">Lihat Semua Cuti</button>
+        </div>
+        <div class="table-wrap" id="hrdRecentCutiWrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: PASTE CHAT WA ==================== -->
+    <section id="tab-parser" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Paste Laporan WhatsApp Grup</h2>
+            <p class="card-sub">Bisa paste 1 laporan atau beberapa laporan divisi sekaligus. Sistem otomatis membaca tanggal, divisi, jumlah hadir, nama karyawan, kode (C/I/S/A/DL/O/T), dan keterangan.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" id="btnLoadSample">Coba Contoh Laporan</button>
+            <button class="btn btn-outline btn-sm" id="btnClearWa">Bersihkan</button>
+          </div>
+        </div>
+
+        <label class="field-label" for="waTextarea">Teks Pesan WhatsApp</label>
+        <textarea id="waTextarea" class="wa-input" placeholder="Paste laporan dari grup WA di sini... Contoh:
+Update Kehadiran Harian
+
+Hari dan Tanggal : Senin, 21/12/2026
+Divisi / line Painting
+Teknisi & SPV yang hadir :
+14 orang
+
+Karyawan yang tidak hadir :
+1. Tri Hantoro ( c )
+
+Keterangan
+1. Cuti"></textarea>
+
+        <div class="btn-row" style="margin-top: 12px; justify-content: space-between;">
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnParseWa">⚡ Baca &amp; Preview Laporan</button>
+            <span style="font-size: 12px; color: var(--text-soft);">Kode didukung: <b>C</b> Cuti, <b>I</b> Ijin, <b>S</b> Sakit, <b>A</b> Alpha, <b>DL</b> Dinas Luar, <b>O</b> Off, <b>T</b> Terlambat</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="parsedResultsWrap"></div>
+    </section>
+
+    <!-- ==================== TAB 2: FORM INPUT SPV ==================== -->
+    <section id="tab-form" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Form Input Kehadiran (Supervisor)</h2>
+            <p class="card-sub">Pilih tanggal &amp; divisi, lalu tandai hanya karyawan yang tidak hadir. Tombol <b>Salin Format WA</b> siap ditempel ke grup WhatsApp.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" id="btnCopyWaFormat">📱 Salin Format WA</button>
+            <button class="btn btn-success btn-sm" id="btnSaveForm">💾 Simpan ke Spreadsheet</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 14px;">
+          <div>
+            <label class="field-label" for="formTanggal">Tanggal</label>
+            <input type="date" id="formTanggal" />
+          </div>
+          <div>
+            <label class="field-label" for="formDivisi">Divisi / Line</label>
+            <select id="formDivisi"></select>
+          </div>
+          <div id="formShiftWrap">
+            <label class="field-label" for="formShift">Shift</label>
+            <select id="formShift"></select>
+          </div>
+          <div>
+            <label class="field-label" for="formHadirManual">Jumlah Hadir (opsional override)</label>
+            <input type="number" id="formHadirManual" min="0" placeholder="Otomatis dihitung dari checklist" />
+          </div>
+        </div>
+
+        <div id="formSummaryBar" class="alert alert-info" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span>Total Aktif: <b id="fTotalAktif">0</b> | Hadir: <b id="fTotalHadir">0</b> | Tidak Hadir: <b id="fTotalAbsen">0</b></span>
+          <span id="fExistBadge"></span>
+        </div>
+
+        <div id="formEmployeeList"></div>
+
+        <div class="btn-row" style="margin-top: 14px; justify-content: flex-end;">
+          <button class="btn btn-outline" id="btnCopyWaFormatBottom">📱 Salin Format WA</button>
+          <button class="btn btn-success" id="btnSaveFormBottom">💾 Simpan ke Spreadsheet</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom: 8px;">Preview Pesan WhatsApp</h3>
+        <pre id="waPreviewBox" style="margin:0; padding:12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; font-size:12.5px; white-space:pre-wrap; font-family: ui-monospace, Consolas, monospace;"></pre>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MONITORING & REKAP ==================== -->
+    <section id="tab-rekap" class="section">
+      <div class="subtabs">
+        <button class="subtab-btn active" data-subtab="harian">Monitoring Harian</button>
+        <button class="subtab-btn" data-subtab="rentang">Rentang Tanggal</button>
+        <button class="subtab-btn" data-subtab="bulanan">Rekap Bulanan</button>
+      </div>
+
+      <!-- Subtab: Harian -->
+      <div id="subtab-harian">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Status Laporan Harian per Divisi</h2>
+              <p class="card-sub">Pantau divisi mana yang sudah melapor dan daftar karyawan tidak hadir pada tanggal terpilih.</p>
+            </div>
+            <div class="btn-row">
+              <input type="date" id="monTanggal" style="width:auto;" />
+              <button class="btn btn-outline btn-sm" id="btnRefreshData">🔄 Muat Ulang</button>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom: 16px;">
+            <div class="kpi">
+              <div class="kpi-label">Karyawan Aktif</div>
+              <div class="kpi-val" id="kpiTotalEmp">0</div>
+              <div class="kpi-sub" id="kpiTotalDiv">0 divisi</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Divisi Sudah Lapor</div>
+              <div class="kpi-val" style="color:var(--success);" id="kpiReported">0</div>
+              <div class="kpi-sub" id="kpiPendingSub">0 belum lapor</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Total Tidak Hadir</div>
+              <div class="kpi-val" style="color:var(--warning);" id="kpiAbsent">0</div>
+              <div class="kpi-sub" id="kpiAbsentBreak">C:0 I:0 S:0 A:0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Selisih Hitungan</div>
+              <div class="kpi-val" id="kpiSelisih">0</div>
+              <div class="kpi-sub">Aktif − (Hadir + Absen)</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:13.5px; margin:0 0 10px;">Checklist Divisi</h3>
+          <div id="divStatusGrid" class="div-grid"></div>
+        </div>
+
+        <div id="cutiCrossCheckBox" class="card" style="display:none; border-left:4px solid var(--primary);"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Daftar Tidak Hadir Tanggal Terpilih</h3>
+              <p class="card-sub">Klik tombol hapus pada tabel laporan divisi jika ingin menghapus satu laporan penuh.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btnExportDailyCsv">⬇️ Export Log CSV</button>
+          </div>
+          <div class="table-wrap" id="dailyAbsenceTableWrap"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:10px;">Riwayat Laporan Divisi Masuk</h3>
+          <div class="table-wrap" id="dailyReportTableWrap"></div>
+        </div>
+      </div>
+
+      <!-- Subtab: Rentang Tanggal -->
+      <div id="subtab-rentang" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Rekap Absensi Rentang Tanggal</h2>
+              <p class="card-sub">Pilih tanggal awal dan akhir (cocok untuk laporan mingguan, periode cut-off payroll, atau audit tanggal tertentu).</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-sm" id="btnExportRangeCsv">⬇️ Export Rekap CSV</button>
+              <button class="btn btn-outline btn-sm" id="btnExportRangeLogCsv">⬇️ Export Detail Log CSV</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom: 10px;">
+            <div>
+              <label class="field-label" for="rangeStart">Dari Tanggal</label>
+              <input type="date" id="rangeStart" />
+            </div>
+            <div>
+              <label class="field-label" for="rangeEnd">Sampai Tanggal</label>
+              <input type="date" id="rangeEnd" />
+            </div>
+            <div>
+              <label class="field-label" for="rangeDivFilter">Filter Divisi</label>
+              <select id="rangeDivFilter"></select>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-bottom: 14px;">
+            <span style="font-size:12px; color:var(--text-soft); font-weight:600;">Pilih Cepat:</span>
+            <button type="button" class="btn btn-outline btn-sm" data-range-preset="today">Hari Ini</button>
+            <button type="button" class="btn btn-outline btn-sm" data-range-preset="7d">7 Hari Terakhir</button>
+            <button type="button" class="btn btn-outline btn-sm" data-range-preset="30d">30 Hari Terakhir</button>
+            <button type="button" class="btn btn-outline btn-sm" data-range-preset="thisMonth">Bulan Ini</button>
+            <button type="button" class="btn btn-outline btn-sm" data-range-preset="lastMonth">Bulan Lalu</button>
+          </div>
+
+          <div id="rangeWarning" class="alert alert-warn" style="display:none;"></div>
+
+          <div class="grid-4" style="margin-bottom: 18px;">
+            <div class="kpi">
+              <div class="kpi-label">Rentang Periode</div>
+              <div class="kpi-val" id="kpiRangeDays">0</div>
+              <div class="kpi-sub" id="kpiRangeLabel">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Total Tidak Hadir (C+I+S+A)</div>
+              <div class="kpi-val" style="color:var(--warning);" id="kpiRangeTotal">0</div>
+              <div class="kpi-sub" id="kpiRangeAllLogs">0 total catatan</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Rincian Status</div>
+              <div class="kpi-val" style="font-size:17px; padding-top:6px;" id="kpiRangeBreak">C:0 I:0 S:0 A:0</div>
+              <div class="kpi-sub" id="kpiRangeBreak2">DL:0 O:0 T:0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Karyawan Terdampak</div>
+              <div class="kpi-val" style="color:var(--primary);" id="kpiRangeEmpCount">0</div>
+              <div class="kpi-sub" id="kpiRangeReportCount">0 laporan masuk</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:13.5px; margin:0 0 8px;">Ringkasan per Divisi</h3>
+          <div class="table-wrap" id="rangeDivTableWrap" style="margin-bottom:18px;"></div>
+
+          <div class="card-header" style="margin-bottom:10px;">
+            <h3 style="font-size:13.5px; margin:0;">Rekap per Karyawan</h3>
+            <div class="btn-row">
+              <input type="text" id="rangeSearch" placeholder="Cari nama karyawan..." style="width:210px;" />
+              <label style="font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer; color:var(--text-muted);">
+                <input type="checkbox" id="rangeOnlyAbsent" /> Hanya yang ada absensi
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap" id="rangeEmpTableWrap" style="margin-bottom:18px;"></div>
+
+          <h3 style="font-size:13.5px; margin:0 0 8px;">Detail Log Absensi pada Rentang Tanggal</h3>
+          <div class="table-wrap" id="rangeDetailLogWrap"></div>
+        </div>
+      </div>
+
+      <!-- Subtab: Bulanan -->
+      <div id="subtab-bulanan" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Rekap Absensi Bulanan</h2>
+              <p class="card-sub">Akumulasi otomatis per divisi dan per karyawan berdasarkan log absensi.</p>
+            </div>
+            <div class="btn-row">
+              <input type="month" id="rekapBulan" style="width:auto;" />
+              <select id="rekapDivFilter" style="width:auto; min-width:150px;"></select>
+              <button class="btn btn-outline btn-sm" id="btnExportMonthlyCsv">⬇️ Export Rekap CSV</button>
+            </div>
+          </div>
+
+          <h3 style="font-size:13.5px; margin:0 0 8px;">Ringkasan per Divisi</h3>
+          <div class="table-wrap" id="monthlyDivTableWrap" style="margin-bottom:18px;"></div>
+
+          <div class="card-header" style="margin-bottom:10px;">
+            <h3 style="font-size:13.5px; margin:0;">Rekap per Karyawan</h3>
+            <div class="btn-row">
+              <input type="text" id="rekapSearch" placeholder="Cari nama karyawan..." style="width:210px;" />
+              <label style="font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer; color:var(--text-muted);">
+                <input type="checkbox" id="rekapOnlyAbsent" /> Hanya yang ada absensi
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap" id="monthlyEmpTableWrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: DATA CUTI (INTEGRASI) ==================== -->
+    <section id="tab-cuti" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Integrasi Sistem Cuti</h2>
+            <p class="card-sub">Data cuti yang sudah disetujui ditarik otomatis dari Spreadsheet Sistem Cuti Anda untuk cross-check dan sinkronisasi ke <code>Log_Absensi</code>.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="btnSyncCuti">🔄 Sinkronkan Sekarang</button>
+            <button class="btn btn-outline btn-sm" id="btnExportCutiCsv">⬇️ Export Cuti CSV</button>
+          </div>
+        </div>
+
+        <div id="cutiStatusBanner" class="alert alert-info"></div>
+
+        <div class="grid-4" style="margin-bottom: 16px;">
+          <div class="kpi">
+            <div class="kpi-label">Total Pengajuan Sah</div>
+            <div class="kpi-val" id="kpiCutiTotal">0</div>
+            <div class="kpi-sub" id="kpiCutiLastSync">Belum pernah sync</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Cuti Hari Ini</div>
+            <div class="kpi-val" style="color:var(--primary);" id="kpiCutiToday">0</div>
+            <div class="kpi-sub" id="kpiCutiTodayDate">-</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Cuti Bulan Ini</div>
+            <div class="kpi-val" style="color:var(--success);" id="kpiCutiMonth">0</div>
+            <div class="kpi-sub">Pengajuan aktif bulan ini</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Mode Auto-Log</div>
+            <div class="kpi-val" style="font-size:17px; padding-top:6px;" id="kpiCutiMode">Belum diatur</div>
+            <div class="kpi-sub">Sumber: <code>Sistem Cuti</code></div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 12px;">
+          <input type="text" id="cutiSearch" placeholder="Cari nama / keterangan..." style="max-width:230px;" />
+          <select id="cutiDivFilter" style="max-width:190px;"></select>
+          <input type="month" id="cutiMonthFilter" style="width:auto;" />
+          <button type="button" class="btn btn-outline btn-sm" id="btnClearCutiFilter">Tampilkan Semua</button>
+        </div>
+
+        <div class="table-wrap" id="cutiTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: MASTER KARYAWAN ==================== -->
+    <section id="tab-karyawan" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Master Data Karyawan</h2>
+            <p class="card-sub">Tambah karyawan baru, pindah divisi, atau ubah status aktif/nonaktif.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnToggleAddEmp">+ Tambah / Edit Karyawan</button>
+        </div>
+
+        <div id="empFormCard" style="display:none; background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:14px;">
+          <input type="hidden" id="empId" />
+          <div class="grid-4" style="margin-bottom:10px;">
+            <div>
+              <label class="field-label" for="empNama">Nama Karyawan</label>
+              <input type="text" id="empNama" placeholder="Contoh: BUDI SANTOSO" />
+            </div>
+            <div>
+              <label class="field-label" for="empDivisi">Divisi</label>
+              <input type="text" id="empDivisi" list="divisiDatalist" placeholder="Pilih atau ketik divisi" />
+              <datalist id="divisiDatalist"></datalist>
+            </div>
+            <div>
+              <label class="field-label" for="empStatus">Status</label>
+              <select id="empStatus">
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="empKet">Keterangan</label>
+              <input type="text" id="empKet" placeholder="Opsional" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success btn-sm" id="btnSaveEmp">Simpan Karyawan</button>
+            <button class="btn btn-outline btn-sm" id="btnCancelEmp">Batal</button>
+          </div>
+        </div>
+
+        <div class="alert alert-warn" id="dataQualityNotice">
+          <b>Catatan Pembersihan Data Awal:</b> Divisi karyawan <b>SUKIMIN</b> telah otomatis dirapikan dari <i>"Kebrishan"</i> menjadi <b>"Kebersihan"</b>. Baris dummy <b>TESTING (TEST)</b> ditandai <b>Nonaktif</b> agar tidak mengganggu perhitungan.
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 12px;">
+          <input type="text" id="empSearch" placeholder="Cari nama atau ID..." style="max-width:240px;" />
+          <select id="empDivFilter" style="max-width:190px;"></select>
+          <select id="empStatusFilter" style="max-width:150px;">
+            <option value="ALL">Semua Status</option>
+            <option value="Aktif" selected>Aktif saja</option>
+            <option value="Nonaktif">Nonaktif saja</option>
+          </select>
+          <span id="empCountLabel" style="font-size:12.5px; color:var(--text-soft); margin-left:auto;"></span>
+        </div>
+
+        <div class="table-wrap" id="empTableWrap"></div>
+      </div>
+    </section>
+
+  </main>
+  </div><!-- /#appShell -->
+
+  <div id="toast"></div>
+
+  <script src="./config.js"></script>
+  <script>
+    // =========================================================================
+    // CONSTANTS & SEED DATA (Fallback Preview Lokal jika dibuka tanpa GAS)
+    // =========================================================================
+    const STATUS_LIST = [
+      { kode: 'C', label: 'Cuti' },
+      { kode: 'I', label: 'Ijin' },
+      { kode: 'S', label: 'Sakit' },
+      { kode: 'A', label: 'Alpha' },
+      { kode: 'DL', label: 'Dinas Luar' },
+      { kode: 'O', label: 'Off' },
+      { kode: 'T', label: 'Terlambat' },
+    ];
+    const STATUS_MAP = Object.fromEntries(STATUS_LIST.map(s => [s.kode, s.label]));
+    const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    const MULTI_SHIFT_DIVISIONS = {
+      security: ['Shift 1', 'Shift 2', 'Shift 3'],
+    };
+
+    const SEVEN_DAY_DIVISIONS = {
+      security: true,
+    };
+
+    function isSevenDayDivision(divisi) {
+      return Boolean(SEVEN_DAY_DIVISIONS[String(divisi || '').trim().toLowerCase()]);
+    }
+
+    function isWeekendIsoDate(isoDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) return false;
+      const parts = isoDate.split('-').map(Number);
+      const day = new Date(parts[0], parts[1] - 1, parts[2]).getDay(); // 0 = Minggu, 6 = Sabtu
+      return day === 0 || day === 6;
+    }
+
+    function isDivisionWorkingOnDate(divisi, isoDate) {
+      if (isSevenDayDivision(divisi)) return true;
+      return !isWeekendIsoDate(isoDate);
+    }
+
+    function isMultiShiftDivision(divisi) {
+      return Boolean(MULTI_SHIFT_DIVISIONS[String(divisi || '').trim().toLowerCase()]);
+    }
+
+    function getDivisionShifts(divisi) {
+      const key = String(divisi || '').trim().toLowerCase();
+      return MULTI_SHIFT_DIVISIONS[key] ? MULTI_SHIFT_DIVISIONS[key].slice() : ['Pagi'];
+    }
+
+    function normalizeShift(rawShift, divisi) {
+      if (!isMultiShiftDivision(divisi)) return 'Pagi';
+      const s = String(rawShift || '').trim().toLowerCase();
+      if (!s) return 'Shift 1';
+      if (/(?:shift\s*3|^3$|s3|\bmalam\b)/i.test(s)) return 'Shift 3';
+      if (/(?:shift\s*2|^2$|s2|\bsiang\b|\bsore\b)/i.test(s)) return 'Shift 2';
+      if (/(?:shift\s*1|^1$|s1|\bpagi\b)/i.test(s)) return 'Shift 1';
+      return 'Shift 1';
+    }
+
+    const SAMPLE_WA_TEXT = `Update Kehadiran Harian
+
+Hari dan Tanggal : Senin, 21/12/2026 
+ Divisi / line Painting
+Teknisi & SPV yang hadir :
+ 14 orang
+
+Karyawan yang tidak hadir : 
+1. Tri Hantoro ( c )
+ 
+Keterangan
+1. Cuti`;
+
+    const DIVISION_ALIASES = {
+      'body': 'Body & Acc',
+      'body acc': 'Body & Acc',
+      'body & acc': 'Body & Acc',
+      'body dan acc': 'Body & Acc',
+      'body&acc': 'Body & Acc',
+      'engine': 'Engine',
+      'eng': 'Engine',
+      'qc': 'Quality Control',
+      'quality control': 'Quality Control',
+      'quality': 'Quality Control',
+      'manajemen': 'Manajemen',
+      'management': 'Manajemen',
+      'mgmt': 'Manajemen',
+      'hr': 'Manajemen',
+      'welding': 'Welding',
+      'weld': 'Welding',
+      'las': 'Welding',
+      'security': 'Security',
+      'sec': 'Security',
+      'satpam': 'Security',
+      'painting': 'Painting',
+      'paint': 'Painting',
+      'cat': 'Painting',
+      'warehouse': 'Warehouse',
+      'wh': 'Warehouse',
+      'gudang': 'Warehouse',
+      'kebersihan': 'Kebersihan',
+      'kebrishan': 'Kebersihan',
+      'cleaning': 'Kebersihan',
+      'ob': 'Kebersihan',
+      'maintenance': 'Maintenance',
+      'maint': 'Maintenance',
+      'mt': 'Maintenance',
+      'mtc': 'Maintenance',
+      'hse': 'HSE',
+      'k3': 'HSE',
+    };
+
+    const SEED_EMPLOYEES = [
+      ['EMP-001', 'ADI PAMUNGKAS', 'Body & Acc', 'Aktif', ''],
+      ['EMP-002', 'ADI RISKI SAPUTRO', 'Engine', 'Aktif', ''],
+      ['EMP-003', 'ADI WIJAYANTO', 'Quality Control', 'Aktif', ''],
+      ['EMP-004', 'ALFIAN WAHYU PRADANA', 'Quality Control', 'Aktif', ''],
+      ['EMP-005', 'AMSAL THEOLA', 'Manajemen', 'Aktif', ''],
+      ['EMP-006', 'ANDHING MOCHLIS', 'Welding', 'Aktif', ''],
+      ['EMP-007', 'ANDRI BUDIYANTO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-008', 'ANDY AZIZ SABANUDI', 'Body & Acc', 'Aktif', ''],
+      ['EMP-009', 'ANGGA HERMAWAN PRASETYO', 'Security', 'Aktif', ''],
+      ['EMP-010', 'ANGGA VANY PANGESTU', 'Body & Acc', 'Aktif', ''],
+      ['EMP-011', 'APRI ANTONI', 'Engine', 'Aktif', ''],
+      ['EMP-012', 'APRI ANTONO', 'Painting', 'Aktif', ''],
+      ['EMP-013', 'ARIEF PRASETYA BUDHI', 'Warehouse', 'Aktif', ''],
+      ['EMP-014', 'ARIF SAIFUDIN', 'Painting', 'Aktif', ''],
+      ['EMP-015', 'ARIPIN', 'Warehouse', 'Aktif', ''],
+      ['EMP-016', 'ARIS MOSTOFA', 'Engine', 'Aktif', ''],
+      ['EMP-017', 'BAGUS AJI NUSANTARA', 'Body & Acc', 'Aktif', ''],
+      ['EMP-018', 'BAKOH AJI', 'Body & Acc', 'Aktif', ''],
+      ['EMP-019', 'CAESAR NUR ABDULLAH', 'Warehouse', 'Aktif', ''],
+      ['EMP-020', 'CANDRA ADI NUGROHO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-021', 'CHAIRUL YAHYA WARDANA', 'Warehouse', 'Aktif', ''],
+      ['EMP-022', 'CHOIRUL ANAM', 'Engine', 'Aktif', ''],
+      ['EMP-023', 'DANNY ANDRE SEPTYAWAN', 'Security', 'Aktif', ''],
+      ['EMP-024', 'DEDY KURNIADI', 'Painting', 'Aktif', ''],
+      ['EMP-025', 'DHIO WICAKSONO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-026', 'DIDIK ADI PRATAMA', 'Warehouse', 'Aktif', ''],
+      ['EMP-027', 'DIKY WAHYU ADI SAPUTRA', 'Painting', 'Aktif', ''],
+      ['EMP-028', 'DONI OCTAVIANA', 'Welding', 'Aktif', ''],
+      ['EMP-029', 'DWI NUR HIDAYAT', 'Kebersihan', 'Aktif', ''],
+      ['EMP-030', 'DWI SAPUTRA', 'Maintenance', 'Aktif', ''],
+      ['EMP-031', 'EDWIN GUNARDI PUTRA', 'Engine', 'Aktif', ''],
+      ['EMP-032', 'EGI BUDI VIKRIAN', 'Body & Acc', 'Aktif', ''],
+      ['EMP-033', 'ELGO SAKTI SAPUTRA', 'Quality Control', 'Aktif', ''],
+      ['EMP-034', 'ESA DIDIK RAHARJO', 'Engine', 'Aktif', ''],
+      ['EMP-035', 'FAIZAL IBNU FAIZI', 'Quality Control', 'Aktif', ''],
+      ['EMP-036', 'FAJAR SAPUTRO', 'Welding', 'Aktif', ''],
+      ['EMP-037', 'FEBRI AGUNG WIBOWO', 'Painting', 'Aktif', ''],
+      ['EMP-038', 'FENDI', 'Painting', 'Aktif', ''],
+      ['EMP-039', 'FERY ADI SUSANTO', 'Painting', 'Aktif', ''],
+      ['EMP-040', 'FIRDAUS MARVANDI ROCHSENA', 'Body & Acc', 'Aktif', ''],
+      ['EMP-041', 'GIGIH DWI PRANOWO', 'HSE', 'Aktif', ''],
+      ['EMP-042', 'GIYANTO', 'Security', 'Aktif', ''],
+      ['EMP-043', 'GUNAWAN', 'Painting', 'Aktif', ''],
+      ['EMP-044', 'HARE MUSTOFA', 'Body & Acc', 'Aktif', ''],
+      ['EMP-045', 'HENDRA SETIAWAN', 'Warehouse', 'Aktif', ''],
+      ['EMP-046', 'HENTRIK QURNIAWAN', 'Security', 'Aktif', ''],
+      ['EMP-047', 'HERMANTO', 'Welding', 'Aktif', ''],
+      ['EMP-048', 'ILHAM CAHYA ANDI PRATAMA', 'Engine', 'Aktif', ''],
+      ['EMP-049', 'IRKHAM MAULA ZAIN', 'Body & Acc', 'Aktif', ''],
+      ['EMP-050', 'IRSAN NUGROHO', 'Welding', 'Aktif', ''],
+      ['EMP-051', 'JEFRI ARIYANA', 'Painting', 'Aktif', ''],
+      ['EMP-052', 'JOKO TRI PURWITO', 'Painting', 'Aktif', ''],
+      ['EMP-053', 'KHABIB FATONI', 'Painting', 'Aktif', ''],
+      ['EMP-054', 'LYNGGA VIRGIAWAN', 'Manajemen', 'Aktif', ''],
+      ['EMP-055', 'MUHAMMAD AZI MAULANA', 'Painting', 'Aktif', ''],
+      ['EMP-056', 'MAULID ACHSAN', 'Maintenance', 'Aktif', ''],
+      ['EMP-057', 'MIFTAKHUL ANAM', 'Painting', 'Aktif', ''],
+      ['EMP-058', 'MOCHAMMAD HENDRI SETYAWAN', 'Welding', 'Aktif', ''],
+      ['EMP-059', 'MUHAMMAD AMINUDDIN', 'Body & Acc', 'Aktif', ''],
+      ['EMP-060', 'MUHAMMAD RIDWAN PRIANDANA', 'Body & Acc', 'Aktif', ''],
+      ['EMP-061', 'MUHAMMAD RIFA\'I', 'Body & Acc', 'Aktif', ''],
+      ['EMP-062', 'MUHAMMAD SALMAN AL FARISI', 'Welding', 'Aktif', ''],
+      ['EMP-063', 'MUHLIS SYAHRONI', 'Maintenance', 'Aktif', ''],
+      ['EMP-064', 'MUID MAFA', 'Security', 'Aktif', ''],
+      ['EMP-065', 'MUSTAKIM', 'Quality Control', 'Aktif', ''],
+      ['EMP-066', 'MUSTOFA NONGOL YANA', 'Body & Acc', 'Aktif', ''],
+      ['EMP-067', 'NANDA YULIANTO', 'Manajemen', 'Aktif', ''],
+      ['EMP-068', 'OKTA BAYU PANUNTUN', 'Body & Acc', 'Aktif', ''],
+      ['EMP-069', 'PANJI NUGROHO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-070', 'PREHATIN', 'Maintenance', 'Aktif', ''],
+      ['EMP-071', 'PRIADI KISWANTORO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-072', 'PUJIYONO', 'Security', 'Aktif', ''],
+      ['EMP-073', 'PURWANTO KUSUMO NUGROHO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-074', 'RESTU IRFAN PRAYOGI', 'Welding', 'Aktif', ''],
+      ['EMP-075', 'RIKY RAMADHANI', 'Engine', 'Aktif', ''],
+      ['EMP-076', 'RIZKY ADI PRASETYO', 'Maintenance', 'Aktif', ''],
+      ['EMP-077', 'RUSDIYANTO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-078', 'RYAN DWI KURNIAWAN', 'Warehouse', 'Aktif', ''],
+      ['EMP-079', 'SABAR BUDHI SARONTO', 'Manajemen', 'Aktif', ''],
+      ['EMP-080', 'SAHRONI', 'Engine', 'Aktif', ''],
+      ['EMP-081', 'SALMAN MUNTASIR', 'Body & Acc', 'Aktif', ''],
+      ['EMP-082', 'SHIDIQ ARISTU', 'Painting', 'Aktif', ''],
+      ['EMP-083', 'STEPHANUS HARIONO BUDHI RAHMANTO', 'Manajemen', 'Aktif', ''],
+      ['EMP-084', 'SUBUR', 'Security', 'Aktif', ''],
+      ['EMP-085', 'SUGIYONO', 'Security', 'Aktif', ''],
+      ['EMP-086', 'SUJIANTO', 'Security', 'Aktif', ''],
+      ['EMP-087', 'SUKIMIN', 'Kebersihan', 'Aktif', 'Perbaikan typo divisi dari "Kebrishan"'],
+      ['EMP-088', 'SURYA WAHYU SAPUTRA', 'Warehouse', 'Aktif', ''],
+      ['EMP-089', 'SUTARDI', 'Kebersihan', 'Aktif', ''],
+      ['EMP-090', 'SYAISAL AJI KURNIA', 'Body & Acc', 'Aktif', ''],
+      ['EMP-091', 'TEGUH SUMARSONO', 'Body & Acc', 'Aktif', ''],
+      ['EMP-092', 'TEKO ARIADI', 'Painting', 'Aktif', ''],
+      ['EMP-093', 'TOMY GUNAWAN', 'Body & Acc', 'Aktif', ''],
+      ['EMP-094', 'TRI HANTORO', 'Painting', 'Aktif', ''],
+      ['EMP-095', 'TRI ILHAM PAMUNGKAS', 'Body & Acc', 'Aktif', ''],
+      ['EMP-096', 'USMAN', 'Security', 'Aktif', ''],
+      ['EMP-097', 'WAHYU KURNIYANTO', 'Warehouse', 'Aktif', ''],
+      ['EMP-098', 'WAHYU PHINTOKO', 'Security', 'Aktif', ''],
+      ['EMP-099', 'WAHYU WIJIYONO', 'Welding', 'Aktif', ''],
+      ['EMP-100', 'WAHYUHONO', 'Manajemen', 'Aktif', ''],
+      ['EMP-101', 'WIRANTO', 'Kebersihan', 'Aktif', ''],
+      ['EMP-102', 'YANUAR DWI HARYANTO', 'Painting', 'Aktif', ''],
+      ['EMP-103', 'YOSEP PRATIKO', 'Welding', 'Aktif', ''],
+      ['EMP-104', 'YUNITA TRI DEWIYANTI', 'Manajemen', 'Aktif', ''],
+      ['EMP-105', 'TESTING', 'TEST', 'Nonaktif', 'Data dummy testing'],
+    ].map(([id, nama, divisi, status, keterangan]) => ({ id, nama, divisi, status, keterangan }));
+
+    // =========================================================================
+    // APP STATE & STORAGE ADAPTER (Google Apps Script OR LocalStorage Preview)
+    // =========================================================================
+    const isGas = typeof google !== 'undefined' && google.script && google.script.run;
+    const getExternalApiUrl = () => {
+      const cfg = typeof window !== 'undefined' ? window.APP_CONFIG : null;
+      return cfg && typeof cfg.API_URL === 'string' && /^https?:\/\//i.test(cfg.API_URL.trim())
+        ? cfg.API_URL.trim()
+        : '';
+    };
+    const LS_KEY = 'rekap_absensi_webapp_v1';
+    const SESSION_KEY = 'rekap_absensi_session_v1';
+
+    const state = {
+      employees: [],
+      logs: [],
+      dailyReports: [],
+      cutiList: [],
+      cutiConfig: { connected: false, autoSyncLog: true, lastSync: '', totalRecords: 0 },
+      parsedReports: [],
+      formStatuses: {}, // { nama: { kode: 'H'|'C'|..., ket: '' } }
+      today: getTodayIso(),
+      session: null,
+    };
+
+    function getTodayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `show ${type}`;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = ''; }, 3400);
+    }
+
+    function getActiveEmployees() {
+      return state.employees.filter(e => e.status === 'Aktif');
+    }
+
+    function getDivisions() {
+      return Array.from(new Set(getActiveEmployees().map(e => e.divisi))).sort();
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            employees: parsed.employees || SEED_EMPLOYEES.map(e => ({ ...e })),
+            logs: parsed.logs || [],
+            dailyReports: parsed.dailyReports || [],
+            cutiList: parsed.cutiList || [],
+          };
+        }
+      } catch (e) {}
+      return {
+        employees: SEED_EMPLOYEES.map(e => ({ ...e })),
+        logs: [],
+        dailyReports: [],
+        cutiList: [],
+      };
+    }
+
+    function persistLocalData() {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        employees: state.employees,
+        logs: state.logs,
+        dailyReports: state.dailyReports,
+        cutiList: state.cutiList,
+      }));
+    }
+
+    async function apiCall(fnName, payload) {
+      if (isGas) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(err => reject(err && err.message ? err.message : String(err)));
+          if (payload === undefined) runner[fnName]();
+          else runner[fnName](payload);
+        });
+      }
+      const externalApiUrl = getExternalApiUrl();
+      if (externalApiUrl) {
+        const cfg = window.APP_CONFIG || {};
+        const resp = await fetch(externalApiUrl, {
+          method: 'POST',
+          // Pakai text/plain agar browser tidak mengirim CORS preflight OPTIONS ke Apps Script
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            rpcAction: fnName,
+            payload,
+            token: cfg.API_TOKEN || '',
+          }),
+          redirect: 'follow',
+        });
+        const text = await resp.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (err) {
+          throw new Error('Respons server bukan JSON. Pastikan Apps Script sudah di-Deploy dengan "Who has access: Anyone".');
+        }
+        if (!parsed || !parsed.ok) {
+          throw new Error((parsed && parsed.error) || 'Gagal memanggil API backend.');
+        }
+        return parsed.data;
+      }
+      // Local preview mock matching Code.gs contract
+      if (fnName === 'getInitialData') {
+        const d = loadLocalData();
+        return {
+          ...d,
+          cutiConfig: {
+            connected: false,
+            sheetIdMasked: '',
+            sheetName: '',
+            autoSyncLog: true,
+            lastSync: '',
+            totalRecords: (d.cutiList || []).length,
+          },
+          serverDate: getTodayIso(),
+          serverMonth: getTodayIso().slice(0, 7),
+          spreadsheetUrl: '',
+        };
+      }
+      if (fnName === 'syncCutiNow') {
+        throw new Error('Sinkronisasi otomatis hanya aktif setelah Web App di-deploy ke Google Sheets.');
+      }
+      if (fnName === 'verifyWebLogin') {
+        const u = String((payload && payload.username) || '').trim().toLowerCase();
+        const p = String((payload && payload.password) || '').trim();
+        if (u === 'hrd' && p === 'hrd123') {
+          return { ok: true, role: 'HRD', username: 'hrd', displayName: 'Admin HRD' };
+        }
+        if (u === 'spv' && p === 'spv123') {
+          return { ok: true, role: 'SPV', username: 'spv', displayName: 'Supervisor' };
+        }
+        return { ok: false, error: 'Username atau password salah. (Preview default: hrd/hrd123 atau spv/spv123)' };
+      }
+      if (fnName === 'saveReports') {
+        const reports = payload.reports || [];
+        const replaceExisting = payload.replaceExisting !== false;
+        if (replaceExisting) {
+          const keys = new Set(reports.map(r => {
+            const sh = normalizeShift(r.shift, r.divisi);
+            return `${r.tanggal}||${r.divisi.toLowerCase()}||${sh.toLowerCase()}`;
+          }));
+          state.logs = state.logs.filter(l => !keys.has(`${l.tanggal}||${l.divisi.toLowerCase()}||${normalizeShift(l.shift, l.divisi).toLowerCase()}`));
+          state.dailyReports = state.dailyReports.filter(d => !keys.has(`${d.tanggal}||${d.divisi.toLowerCase()}||${normalizeShift(d.shift, d.divisi).toLowerCase()}`));
+        }
+        const nowStr = new Date().toLocaleString('sv-SE').replace('T', ' ');
+        let savedAbsences = 0;
+        reports.forEach((rep, idx) => {
+          const shift = normalizeShift(rep.shift, rep.divisi);
+          const reportId = `RPT-${rep.tanggal.replace(/-/g, '')}-${String(Date.now()).slice(-4)}${idx}`;
+          const activeCount = getActiveEmployees().filter(e => e.divisi.toLowerCase() === rep.divisi.toLowerCase()).length;
+          const entries = rep.entries || [];
+          const hadirNum = rep.hadirLaporan === '' || rep.hadirLaporan === null || rep.hadirLaporan === undefined ? '' : Number(rep.hadirLaporan);
+          const selisih = isMultiShiftDivision(rep.divisi) || hadirNum === '' || isNaN(hadirNum) ? '' : (activeCount - (hadirNum + entries.length));
+          const hari = getIndoDay(rep.tanggal);
+          const daftar = entries.length === 0
+            ? 'Nihil (Lengkap)'
+            : entries.map(en => `${en.nama} (${en.kode})${en.keterangan ? ' - ' + en.keterangan : ''}`).join('; ');
+
+          state.dailyReports.push({
+            timestamp: nowStr,
+            reportId,
+            tanggal: rep.tanggal,
+            bulan: rep.tanggal.slice(0, 7),
+            hari,
+            divisi: rep.divisi,
+            shift,
+            totalAktif: activeCount,
+            hadirLaporan: hadirNum,
+            tidakHadirCount: entries.length,
+            selisih,
+            daftarTidakHadir: daftar,
+            sumber: rep.sumber || 'Web App',
+            rawText: rep.rawText || '',
+          });
+
+          entries.forEach(en => {
+            savedAbsences++;
+            state.logs.push({
+              timestamp: nowStr,
+              reportId,
+              tanggal: rep.tanggal,
+              bulan: rep.tanggal.slice(0, 7),
+              hari,
+              divisi: rep.divisi,
+              shift,
+              nama: String(en.nama || '').trim().toUpperCase(),
+              kode: String(en.kode || 'I').toUpperCase(),
+              status: STATUS_MAP[String(en.kode || 'I').toUpperCase()] || en.status || 'Ijin',
+              keterangan: en.keterangan || '',
+              sumber: rep.sumber || 'Web App',
+              hadirLaporan: hadirNum,
+              rawText: rep.rawText || '',
+            });
+          });
+        });
+        persistLocalData();
+        return { ok: true, savedReports: reports.length, savedAbsences, logs: state.logs, dailyReports: state.dailyReports };
+      }
+      if (fnName === 'deleteReportById') {
+        state.logs = state.logs.filter(l => l.reportId !== payload);
+        state.dailyReports = state.dailyReports.filter(d => d.reportId !== payload);
+        persistLocalData();
+        return { ok: true, logs: state.logs, dailyReports: state.dailyReports };
+      }
+      if (fnName === 'saveEmployee') {
+        const nama = String(payload.nama || '').trim().toUpperCase();
+        const divisi = String(payload.divisi || '').trim();
+        const status = String(payload.status || 'Aktif').trim();
+        const keterangan = String(payload.keterangan || '').trim();
+        if (!nama || !divisi) throw new Error('Nama dan Divisi wajib diisi.');
+        if (payload.id) {
+          const found = state.employees.find(e => e.id === payload.id);
+          if (found) Object.assign(found, { nama, divisi, status, keterangan });
+        } else {
+          let max = 0;
+          state.employees.forEach(e => {
+            const m = String(e.id).match(/(\d+)$/);
+            if (m) max = Math.max(max, Number(m[1]));
+          });
+          state.employees.push({
+            id: 'EMP-' + String(max + 1).padStart(3, '0'),
+            nama, divisi, status, keterangan,
+          });
+        }
+        persistLocalData();
+        return { ok: true, employees: state.employees };
+      }
+      throw new Error('Fungsi tidak dikenali: ' + fnName);
+    }
+
+    function getIndoDay(isoDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      return HARI_ID[new Date(y, m - 1, d).getDay()] || '';
+    }
+
+    function formatIndoDate(isoDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate;
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // =========================================================================
+    // SMART WHATSAPP PARSER & FUZZY MATCHER
+    // =========================================================================
+    function normalizeText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9&\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function similarity(a, b) {
+      const na = normalizeText(a), nb = normalizeText(b);
+      if (!na || !nb) return 0;
+      if (na === nb) return 1;
+      const dist = levenshtein(na, nb);
+      const maxLen = Math.max(na.length, nb.length);
+      let score = 1 - dist / maxLen;
+      // Boost substring / token containment
+      if (nb.includes(na) && na.length >= 4) score = Math.max(score, 0.88);
+      const ta = na.split(' ');
+      const tb = nb.split(' ');
+      const matchedTokens = ta.filter(t => tb.some(x => x === t || (t.length >= 4 && levenshtein(t, x) <= 1))).length;
+      if (ta.length > 0 && matchedTokens === ta.length) score = Math.max(score, 0.9);
+      return score;
+    }
+
+    function matchDivision(rawDiv) {
+      const divs = getDivisions();
+      const cleaned = String(rawDiv || '')
+        .replace(/\b(shift\s*[123]|s[123]|pagi|siang|sore|malam)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const fallbackCleaned = String(rawDiv || '').trim();
+      if (!cleaned && !fallbackCleaned) return '';
+      const norm = normalizeText(cleaned || fallbackCleaned);
+      // Direct alias match
+      if (DIVISION_ALIASES[norm]) return DIVISION_ALIASES[norm];
+      // Exact match against master divisions
+      const exact = divs.find(d => normalizeText(d) === norm);
+      if (exact) return exact;
+      // Substring / alias search
+      for (const [alias, target] of Object.entries(DIVISION_ALIASES)) {
+        if (norm.includes(alias) && divs.includes(target)) return target;
+      }
+      // Best fuzzy match
+      let best = '', bestScore = 0;
+      divs.forEach(d => {
+        const s = similarity(norm, d);
+        if (s > bestScore) { bestScore = s; best = d; }
+      });
+      return bestScore >= 0.55 ? best : '';
+    }
+
+    function parseShiftFromBlock(block, rawDivisi, divisi) {
+      if (!isMultiShiftDivision(divisi)) return 'Pagi';
+      const lines = String(block || '').split('\n').map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/^(?:shift)\s*[:=\-]?\s*(.+)$/i);
+        if (m && m[1]) return normalizeShift(m[1], divisi);
+      }
+      const divShift = String(rawDivisi || '').match(/\b(shift\s*[123]|s[123]|pagi|siang|sore|malam)\b/i);
+      if (divShift) return normalizeShift(divShift[1], divisi);
+      const blockShift = String(block || '').match(/\b(shift\s*[123]|s[123])\b/i);
+      if (blockShift) return normalizeShift(blockShift[1], divisi);
+      return 'Shift 1';
+    }
+
+    function matchEmployee(rawName, division) {
+      const active = getActiveEmployees();
+      const sameDiv = division ? active.filter(e => e.divisi.toLowerCase() === division.toLowerCase()) : [];
+      const otherDiv = division ? active.filter(e => e.divisi.toLowerCase() !== division.toLowerCase()) : active;
+
+      let bestEmp = null, bestScore = 0, fromSameDiv = false;
+
+      sameDiv.forEach(e => {
+        const s = similarity(rawName, e.nama);
+        if (s > bestScore) { bestScore = s; bestEmp = e; fromSameDiv = true; }
+      });
+      if (bestScore >= 0.85) {
+        return { emp: bestEmp, score: bestScore, confidence: bestScore >= 0.96 ? 'exact' : 'high', fromSameDiv: true };
+      }
+
+      otherDiv.forEach(e => {
+        const s = similarity(rawName, e.nama);
+        // Require slightly higher bar to override division match
+        if (s > bestScore + (fromSameDiv ? 0.08 : 0)) {
+          bestScore = s; bestEmp = e; fromSameDiv = false;
+        }
+      });
+
+      if (!bestEmp || bestScore < 0.52) {
+        return { emp: null, score: bestScore, confidence: 'none', fromSameDiv: false };
+      }
+      return {
+        emp: bestEmp,
+        score: bestScore,
+        confidence: bestScore >= 0.92 && fromSameDiv ? 'exact' : (bestScore >= 0.72 ? 'high' : 'low'),
+        fromSameDiv,
+      };
+    }
+
+    function parseCodeFromText(text) {
+      const t = String(text || '').trim();
+      const paren = t.match(/\(\s*(dl|off|c|i|s|a|o|t)\s*\)/i);
+      if (paren) {
+        const c = paren[1].toUpperCase();
+        return c === 'OFF' ? 'O' : c;
+      }
+      const lower = t.toLowerCase();
+      if (/\bcuti\b/.test(lower)) return 'C';
+      if (/\b(ijin|izin|keperluan|urusan)\b/.test(lower)) return 'I';
+      if (/\b(sakit|demam|opname|rs|klinik|istirahat)\b/.test(lower)) return 'S';
+      if (/\b(alpha|alpa|alfa|tanpa keterangan|bolos|tk)\b/.test(lower)) return 'A';
+      if (/\b(dinas|dl|perjalanan dinas|luar kota)\b/.test(lower)) return 'DL';
+      if (/\b(off|libur)\b/.test(lower)) return 'O';
+      if (/\b(terlambat|telat)\b/.test(lower)) return 'T';
+      return '';
+    }
+
+    function parseDateFromBlock(text) {
+      const monthMap = {
+        jan: '01', januari: '01', january: '01',
+        feb: '02', februari: '02', february: '02',
+        mar: '03', maret: '03', march: '03',
+        apr: '04', april: '04',
+        mei: '05', may: '05',
+        jun: '06', juni: '06', june: '06',
+        jul: '07', juli: '07', july: '07',
+        agu: '08', agustus: '08', aug: '08', august: '08',
+        sep: '09', sept: '09', september: '09',
+        okt: '10', oktober: '10', oct: '10', october: '10',
+        nov: '11', november: '11',
+        des: '12', desember: '12', dec: '12', december: '12',
+      };
+      // ISO YYYY-MM-DD
+      let m = text.match(/\b(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\b/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      // DD/MM/YYYY or DD-MM-YYYY or DD/MM/YY
+      m = text.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})\b/);
+      if (m) {
+        let yr = m[3];
+        if (yr.length === 2) yr = '20' + yr;
+        return `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      }
+      // DD NamaBulan YYYY
+      m = text.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
+      if (m && monthMap[m[2].toLowerCase()]) {
+        return `${m[3]}-${monthMap[m[2].toLowerCase()]}-${m[1].padStart(2, '0')}`;
+      }
+      return state.today;
+    }
+
+    function splitWaReports(raw) {
+      const text = String(raw || '').replace(/\r\n/g, '\n').trim();
+      if (!text) return [];
+      const chunks = text.split(/(?=(?:^|\n)\s*\*?\s*update\s+kehadiran\b)/i)
+        .map(c => c.trim())
+        .filter(Boolean);
+      return chunks.length ? chunks : [text];
+    }
+
+    function parseSingleWaReport(block) {
+      const lines = block.split('\n').map(l => l.trim());
+      const tanggal = parseDateFromBlock(block);
+
+      // Extract division
+      let rawDivisi = '';
+      for (const line of lines) {
+        const m = line.match(/(?:divisi\s*\/?\s*line|divisi|line|bagian|dept|departemen)\s*[:=\-]?\s*(.+)$/i);
+        if (m && m[1]) {
+          rawDivisi = m[1].replace(/^\*+|\*+$/g, '').trim();
+          break;
+        }
+      }
+      const divisi = matchDivision(rawDivisi);
+      const resolvedDiv = divisi || (rawDivisi ? rawDivisi : getDivisions()[0] || '');
+      const shift = parseShiftFromBlock(block, rawDivisi, resolvedDiv);
+
+      // Extract hadir count (supports number on same line OR next line!)
+      let hadirLaporan = '';
+      for (let i = 0; i < lines.length; i++) {
+        if (/yang\s+hadir|jumlah\s+hadir|^hadir\s*[:=]/i.test(lines[i])) {
+          const sameLine = lines[i].match(/[:=]?\s*(\d+)\s*(?:orang|org|personil|karyawan)?\s*$/i);
+          if (sameLine) {
+            hadirLaporan = Number(sameLine[1]);
+            break;
+          }
+          for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
+            const nextM = lines[j].match(/^\s*(\d+)\s*(?:orang|org|personil|karyawan)?\s*$/i);
+            if (nextM) {
+              hadirLaporan = Number(nextM[1]);
+              break;
+            }
+          }
+          if (hadirLaporan !== '') break;
+        }
+      }
+
+      // Parse absent section & keterangan section
+      let mode = '';
+      const rawAbsentLines = [];
+      const ketMap = {};
+      const ketSeq = [];
+
+      for (const line of lines) {
+        if (!line) continue;
+        if (/tidak\s+hadir|absen|ijin\s*\/?\s*cuti|cuti\s*\/?\s*ijin/i.test(line) && !/^\d+[\.\)]\s/.test(line)) {
+          mode = 'absent';
+          const inlineAfterColon = line.split(':').slice(1).join(':').trim();
+          if (inlineAfterColon) rawAbsentLines.push(inlineAfterColon);
+          continue;
+        }
+        if (/^(?:keterangan|ket)\s*[:=\-]?/i.test(line)) {
+          mode = 'ket';
+          const inlineAfterColon = line.replace(/^(?:keterangan|ket)\s*[:=\-]?\s*/i, '').trim();
+          if (inlineAfterColon) ketSeq.push(inlineAfterColon);
+          continue;
+        }
+        if (/^(?:catatan|note|terima\s*kasih|ttd|spv|supervisor|update\s+kehadiran)/i.test(line)) {
+          mode = '';
+          continue;
+        }
+
+        if (mode === 'absent') {
+          rawAbsentLines.push(line);
+        } else if (mode === 'ket') {
+          const km = line.match(/^(\d+)[\.\)]\s*(.+)$/);
+          if (km) {
+            ketMap[km[1]] = km[2].trim();
+          } else {
+            const cleanedKet = line.replace(/^[\-•\*]\s*/, '').trim();
+            if (cleanedKet) ketSeq.push(cleanedKet);
+          }
+        }
+      }
+
+      // Build entries
+      const entries = [];
+      rawAbsentLines.forEach((line, idx) => {
+        const clean = line.trim();
+        if (!clean || /^[\-–—]+$/.test(clean)) return;
+        if (/^(nihil|tidak\s+ada|kosong|lengkap|full(\s+team)?|hadir\s+semua|0|none)\.?$/i.test(clean)) return;
+
+        let numKey = String(idx + 1);
+        let body = clean;
+        const nm = clean.match(/^(\d+)[\.\)]\s*(.+)$/);
+        if (nm) {
+          numKey = nm[1];
+          body = nm[2].trim();
+        } else {
+          body = clean.replace(/^[\-•\*]\s*/, '').trim();
+        }
+
+        let kode = parseCodeFromText(body);
+        // Split inline keterangan if separated by "-" or ":"
+        let namePart = body;
+        let inlineKet = '';
+        const sepMatch = body.match(/^(.+?)\s*(?:[\-–—:]\s+)(.+)$/);
+        if (sepMatch) {
+          namePart = sepMatch[1].trim();
+          inlineKet = sepMatch[2].trim();
+        }
+        // Remove parenthetical code like "( c )" from namePart
+        namePart = namePart.replace(/\(\s*(dl|off|c|i|s|a|o|t)\s*\)/gi, '').trim();
+        namePart = namePart.replace(/[\(\)\*]/g, '').trim();
+
+        const sepKet = ketMap[numKey] || ketSeq[idx] || '';
+        const finalKet = [inlineKet, sepKet].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(' - ');
+        if (!kode) kode = parseCodeFromText(finalKet) || 'I';
+
+        if (!namePart) return;
+        const match = matchEmployee(namePart, divisi);
+        entries.push({
+          rawName: namePart,
+          nama: match.emp ? match.emp.nama : namePart.toUpperCase(),
+          empDivisi: match.emp ? match.emp.divisi : '',
+          confidence: match.confidence,
+          fromSameDiv: match.fromSameDiv,
+          kode,
+          keterangan: finalKet || STATUS_MAP[kode] || '',
+        });
+      });
+
+      return {
+        id: 'PR-' + Math.random().toString(36).slice(2, 8),
+        tanggal,
+        divisi: resolvedDiv,
+        shift,
+        rawDivisi,
+        hadirLaporan,
+        rawText: block,
+        entries,
+      };
+    }
+
+    // =========================================================================
+    // RENDERING: TAB 1 (PARSER WA)
+    // =========================================================================
+    function renderParsedReports() {
+      const wrap = document.getElementById('parsedResultsWrap');
+      if (!state.parsedReports.length) {
+        wrap.innerHTML = '';
+        return;
+      }
+      const divs = getDivisions();
+      const activeEmps = getActiveEmployees();
+
+      const cardsHtml = state.parsedReports.map((rep, rIdx) => {
+        const repShift = normalizeShift(rep.shift, rep.divisi);
+        const shiftChoices = getDivisionShifts(rep.divisi);
+        const exists = state.dailyReports.some(d =>
+          d.tanggal === rep.tanggal &&
+          d.divisi.toLowerCase() === rep.divisi.toLowerCase() &&
+          normalizeShift(d.shift, d.divisi).toLowerCase() === repShift.toLowerCase()
+        );
+        const activeInDiv = activeEmps.filter(e => e.divisi.toLowerCase() === rep.divisi.toLowerCase()).length;
+        const selisih = !isMultiShiftDivision(rep.divisi) && rep.hadirLaporan !== '' && rep.hadirLaporan !== null && !isNaN(Number(rep.hadirLaporan))
+          ? activeInDiv - (Number(rep.hadirLaporan) + rep.entries.length)
+          : null;
+
+        // Sort employees with current division first for dropdown convenience
+        const sameDivEmps = activeEmps.filter(e => e.divisi.toLowerCase() === rep.divisi.toLowerCase());
+        const otherDivEmps = activeEmps.filter(e => e.divisi.toLowerCase() !== rep.divisi.toLowerCase());
+
+        const rowsHtml = rep.entries.length === 0
+          ? `<tr><td colspan="5" class="text-center" style="color:var(--success); font-weight:600; padding:14px;">✓ Nihil — Tidak ada karyawan tidak hadir (divisi tetap dicatat sudah lapor)</td></tr>`
+          : rep.entries.map((en, eIdx) => {
+              const badgeHtml = en.confidence === 'exact'
+                ? `<span class="badge badge-ok">Cocok ✓</span>`
+                : en.confidence === 'high'
+                ? `<span class="badge badge-warn">Mirip${en.fromSameDiv ? '' : ' (divisi lain)'}</span>`
+                : en.confidence === 'low'
+                ? `<span class="badge badge-warn">Cek Nama</span>`
+                : `<span class="badge badge-err">Manual</span>`;
+
+              const optionsHtml = [
+                `<optgroup label="${escapeHtml(rep.divisi)} (${sameDivEmps.length})">`,
+                ...sameDivEmps.map(e => `<option value="${escapeHtml(e.nama)}" ${e.nama === en.nama ? 'selected' : ''}>${escapeHtml(e.nama)}</option>`),
+                `</optgroup>`,
+                `<optgroup label="Divisi Lain (${otherDivEmps.length})">`,
+                ...otherDivEmps.map(e => `<option value="${escapeHtml(e.nama)}" ${e.nama === en.nama ? 'selected' : ''}>${escapeHtml(e.nama)} (${escapeHtml(e.divisi)})</option>`),
+                `</optgroup>`,
+                !activeEmps.some(e => e.nama === en.nama)
+                  ? `<option value="${escapeHtml(en.nama)}" selected>${escapeHtml(en.nama)} (Tidak ada di master)</option>`
+                  : '',
+              ].join('');
+
+              return `
+                <tr>
+                  <td>
+                    <select onchange="updateParsedEntry(${rIdx},${eIdx},'nama',this.value)">${optionsHtml}</select>
+                    <div style="margin-top:4px; font-size:11.5px; color:var(--text-soft);">Dari chat: <i>"${escapeHtml(en.rawName)}"</i> ${badgeHtml}</div>
+                  </td>
+                  <td style="width:125px;">
+                    <select onchange="updateParsedEntry(${rIdx},${eIdx},'kode',this.value)">
+                      ${STATUS_LIST.map(s => `<option value="${s.kode}" ${s.kode === en.kode ? 'selected' : ''}>${s.kode} - ${s.label}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td>
+                    <input type="text" value="${escapeHtml(en.keterangan)}" placeholder="Keterangan..." onchange="updateParsedEntry(${rIdx},${eIdx},'keterangan',this.value)" />
+                  </td>
+                  <td class="text-center" style="width:54px;">
+                    <button class="btn btn-danger-soft btn-sm" onclick="removeParsedEntry(${rIdx},${eIdx})" title="Hapus baris">✕</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+
+        return `
+          <div class="parsed-card">
+            <div class="parsed-head">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-weight:800; font-size:14.5px;">Laporan #${rIdx + 1}</span>
+                <span class="badge badge-muted">${escapeHtml(getIndoDay(rep.tanggal))}</span>
+                ${exists ? '<span class="badge badge-warn">⚠️ Sudah ada laporan tanggal, divisi &amp; shift ini (akan diperbarui saat disimpan)</span>' : '<span class="badge badge-ok">Siap Disimpan</span>'}
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="removeParsedReport(${rIdx})">Hapus Laporan</button>
+            </div>
+
+            <div class="grid-4" style="margin-bottom:12px;">
+              <div>
+                <label class="field-label">Tanggal</label>
+                <input type="date" value="${escapeHtml(rep.tanggal)}" onchange="updateParsedField(${rIdx},'tanggal',this.value)" />
+              </div>
+              <div>
+                <label class="field-label">Divisi / Line ${rep.rawDivisi ? `<span style="font-weight:400;">(chat: "${escapeHtml(rep.rawDivisi)}")</span>` : ''}</label>
+                <select onchange="updateParsedField(${rIdx},'divisi',this.value)">
+                  ${divs.map(d => `<option value="${escapeHtml(d)}" ${d === rep.divisi ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+                  ${!divs.includes(rep.divisi) ? `<option value="${escapeHtml(rep.divisi)}" selected>${escapeHtml(rep.divisi)} (Baru)</option>` : ''}
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Shift</label>
+                <select onchange="updateParsedField(${rIdx},'shift',this.value)" ${shiftChoices.length === 1 ? 'disabled' : ''}>
+                  ${shiftChoices.map(s => `<option value="${escapeHtml(s)}" ${s === repShift ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Hadir (Laporan WA) — Master aktif: ${activeInDiv} org</label>
+                <input type="number" min="0" value="${rep.hadirLaporan === '' ? '' : escapeHtml(rep.hadirLaporan)}" placeholder="Opsional" onchange="updateParsedField(${rIdx},'hadirLaporan',this.value)" />
+              </div>
+            </div>
+
+            ${selisih !== null && selisih !== 0 ? `
+              <div class="alert alert-info" style="padding:8px 11px; margin-bottom:10px;">
+                ℹ️ Selisih hitungan: Master aktif (<b>${activeInDiv}</b>) − (Hadir WA <b>${rep.hadirLaporan}</b> + Tidak Hadir <b>${rep.entries.length}</b>) = <b>${selisih > 0 ? '+' : ''}${selisih}</b> orang (misal karena libur shift/SPV tidak dihitung).
+              </div>
+            ` : ''}
+
+            <div class="table-wrap" style="margin-bottom:10px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama Karyawan</th>
+                    <th>Status / Kode</th>
+                    <th>Keterangan</th>
+                    <th class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+
+            <button class="btn btn-outline btn-sm" onclick="addParsedEntry(${rIdx})">+ Tambah Baris Tidak Hadir</button>
+          </div>
+        `;
+      }).join('');
+
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Preview Hasil Pembacaan (${state.parsedReports.length} laporan)</h3>
+              <p class="card-sub">Periksa kesesuaian nama, kode, dan tanggal sebelum menyimpan ke Spreadsheet.</p>
+            </div>
+            <button class="btn btn-success" id="btnSaveParsed" onclick="saveParsedReports()">💾 Simpan Semua ke Spreadsheet</button>
+          </div>
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    function updateParsedField(rIdx, field, val) {
+      const rep = state.parsedReports[rIdx];
+      if (!rep) return;
+      rep[field] = field === 'hadirLaporan' ? (val === '' ? '' : Number(val)) : val;
+      if (field === 'divisi') {
+        rep.shift = normalizeShift(rep.shift, val);
+        // Re-match employee names within the newly selected division
+        rep.entries.forEach(en => {
+          const m = matchEmployee(en.rawName, val);
+          if (m.emp) {
+            en.nama = m.emp.nama;
+            en.empDivisi = m.emp.divisi;
+            en.confidence = m.confidence;
+            en.fromSameDiv = m.fromSameDiv;
+          }
+        });
+      }
+      renderParsedReports();
+    }
+
+    function updateParsedEntry(rIdx, eIdx, field, val) {
+      const en = state.parsedReports[rIdx]?.entries[eIdx];
+      if (!en) return;
+      en[field] = val;
+      if (field === 'nama') {
+        en.confidence = 'exact';
+        en.fromSameDiv = true;
+      }
+      if (field === 'kode' && (!en.keterangan || Object.values(STATUS_MAP).includes(en.keterangan))) {
+        en.keterangan = STATUS_MAP[val] || '';
+      }
+      renderParsedReports();
+    }
+
+    function removeParsedEntry(rIdx, eIdx) {
+      state.parsedReports[rIdx].entries.splice(eIdx, 1);
+      renderParsedReports();
+    }
+
+    function addParsedEntry(rIdx) {
+      const rep = state.parsedReports[rIdx];
+      const emps = getActiveEmployees().filter(e => e.divisi.toLowerCase() === rep.divisi.toLowerCase());
+      const fallback = emps[0] || getActiveEmployees()[0];
+      rep.entries.push({
+        rawName: 'Manual',
+        nama: fallback ? fallback.nama : '',
+        empDivisi: fallback ? fallback.divisi : rep.divisi,
+        confidence: 'exact',
+        fromSameDiv: true,
+        kode: 'I',
+        keterangan: 'Ijin',
+      });
+      renderParsedReports();
+    }
+
+    function removeParsedReport(rIdx) {
+      state.parsedReports.splice(rIdx, 1);
+      renderParsedReports();
+    }
+
+    async function saveParsedReports() {
+      if (!state.parsedReports.length) return;
+      const btn = document.getElementById('btnSaveParsed');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="loading-inline"></span> Menyimpan...'; }
+      try {
+        const res = await apiCall('saveReports', {
+          replaceExisting: true,
+          reports: state.parsedReports.map(rep => ({
+            tanggal: rep.tanggal,
+            divisi: rep.divisi,
+            shift: normalizeShift(rep.shift, rep.divisi),
+            hadirLaporan: rep.hadirLaporan,
+            sumber: 'Paste WA',
+            rawText: rep.rawText,
+            entries: rep.entries.map(en => ({
+              nama: en.nama,
+              kode: en.kode,
+              status: STATUS_MAP[en.kode] || 'Ijin',
+              keterangan: en.keterangan,
+            })),
+          })),
+        });
+        state.logs = res.logs;
+        state.dailyReports = res.dailyReports;
+        state.parsedReports = [];
+        document.getElementById('waTextarea').value = '';
+        renderParsedReports();
+        refreshAllViews();
+        showToast(`Berhasil menyimpan ${res.savedReports} laporan (${res.savedAbsences} data tidak hadir) ke Spreadsheet!`, 'success');
+      } catch (err) {
+        showToast('Gagal menyimpan: ' + err, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = '💾 Simpan Semua ke Spreadsheet'; }
+      }
+    }
+
+    // =========================================================================
+    // RENDERING: TAB 2 (FORM INPUT SPV)
+    // =========================================================================
+    function populateFormShiftDropdown(preferredShift) {
+      const divisi = document.getElementById('formDivisi').value;
+      const shiftEl = document.getElementById('formShift');
+      const shifts = getDivisionShifts(divisi);
+      const prev = preferredShift || shiftEl.value;
+      shiftEl.innerHTML = shifts.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      shiftEl.disabled = shifts.length === 1;
+      shiftEl.value = shifts.includes(prev) ? prev : shifts[0];
+    }
+
+    function syncFormStateFromExisting() {
+      const tanggal = document.getElementById('formTanggal').value;
+      const divisi = document.getElementById('formDivisi').value;
+      populateFormShiftDropdown();
+      const shift = normalizeShift(document.getElementById('formShift').value, divisi);
+      state.formStatuses = {};
+      const existingLogs = state.logs.filter(l =>
+        l.tanggal === tanggal &&
+        l.divisi.toLowerCase() === divisi.toLowerCase() &&
+        normalizeShift(l.shift, l.divisi).toLowerCase() === shift.toLowerCase()
+      );
+      existingLogs.forEach(l => {
+        state.formStatuses[l.nama] = { kode: l.kode, ket: l.keterangan || '' };
+      });
+      const existingRep = state.dailyReports.find(d =>
+        d.tanggal === tanggal &&
+        d.divisi.toLowerCase() === divisi.toLowerCase() &&
+        normalizeShift(d.shift, d.divisi).toLowerCase() === shift.toLowerCase()
+      );
+      document.getElementById('formHadirManual').value = existingRep && existingRep.hadirLaporan !== '' ? existingRep.hadirLaporan : '';
+      renderFormEmployees();
+    }
+
+    function renderFormEmployees() {
+      const tanggal = document.getElementById('formTanggal').value;
+      const divisi = document.getElementById('formDivisi').value;
+      const emps = getActiveEmployees().filter(e => e.divisi === divisi).sort((a, b) => a.nama.localeCompare(b.nama));
+      const wrap = document.getElementById('formEmployeeList');
+
+      if (!emps.length) {
+        wrap.innerHTML = '<div class="empty-state">Tidak ada karyawan aktif di divisi ini.</div>';
+        updateFormSummary(emps);
+        return;
+      }
+
+      wrap.innerHTML = emps.map(emp => {
+        const st = state.formStatuses[emp.nama] || { kode: 'H', ket: '' };
+        const isAbs = st.kode !== 'H';
+        return `
+          <div class="emp-row ${isAbs ? 'is-absent' : ''}">
+            <div class="emp-name">${escapeHtml(emp.nama)}</div>
+            <div class="pill-group">
+              <button type="button" class="status-pill ${st.kode === 'H' ? 'selected-H' : ''}" onclick="setFormStatus('${escapeHtml(emp.nama).replace(/'/g, "\\'")}', 'H')">Hadir</button>
+              ${STATUS_LIST.map(s => `
+                <button type="button" class="status-pill ${st.kode === s.kode ? 'selected-' + s.kode : ''}" onclick="setFormStatus('${escapeHtml(emp.nama).replace(/'/g, "\\'")}', '${s.kode}')" title="${s.label}">${s.kode}</button>
+              `).join('')}
+            </div>
+            ${isAbs ? `
+              <div class="note-input-wrap">
+                <input type="text" value="${escapeHtml(st.ket)}" placeholder="Keterangan ${STATUS_MAP[st.kode] || ''} (opsional)" oninput="setFormNote('${escapeHtml(emp.nama).replace(/'/g, "\\'")}', this.value)" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      updateFormSummary(emps);
+    }
+
+    function setFormStatus(nama, kode) {
+      if (kode === 'H') {
+        delete state.formStatuses[nama];
+      } else {
+        const prev = state.formStatuses[nama];
+        state.formStatuses[nama] = {
+          kode,
+          ket: prev && prev.ket ? prev.ket : (STATUS_MAP[kode] || ''),
+        };
+      }
+      renderFormEmployees();
+    }
+
+    function setFormNote(nama, ket) {
+      if (state.formStatuses[nama]) {
+        state.formStatuses[nama].ket = ket;
+        const divisi = document.getElementById('formDivisi').value;
+        const emps = getActiveEmployees().filter(e => e.divisi === divisi);
+        updateWaPreviewBox(emps);
+      }
+    }
+
+    function updateFormSummary(emps) {
+      const tanggal = document.getElementById('formTanggal').value;
+      const divisi = document.getElementById('formDivisi').value;
+      const shift = normalizeShift(document.getElementById('formShift').value, divisi);
+      const absList = emps.filter(e => state.formStatuses[e.nama] && state.formStatuses[e.nama].kode !== 'H');
+      const manualVal = document.getElementById('formHadirManual').value;
+      const hadirCount = manualVal !== '' ? Number(manualVal) : (emps.length - absList.length);
+
+      document.getElementById('fTotalAktif').textContent = emps.length;
+      document.getElementById('fTotalHadir').textContent = hadirCount;
+      document.getElementById('fTotalAbsen').textContent = absList.length;
+
+      const exists = state.dailyReports.some(d =>
+        d.tanggal === tanggal &&
+        d.divisi.toLowerCase() === divisi.toLowerCase() &&
+        normalizeShift(d.shift, d.divisi).toLowerCase() === shift.toLowerCase()
+      );
+      document.getElementById('fExistBadge').innerHTML = exists
+        ? '<span class="badge badge-warn">Sudah ada laporan (menyimpan akan memperbarui)</span>'
+        : '<span class="badge badge-muted">Belum dilaporkan</span>';
+
+      updateWaPreviewBox(emps);
+    }
+
+    function buildWaTextFromForm(emps) {
+      const tanggal = document.getElementById('formTanggal').value;
+      const divisi = document.getElementById('formDivisi').value;
+      const shift = normalizeShift(document.getElementById('formShift').value, divisi);
+      const absList = emps
+        .filter(e => state.formStatuses[e.nama] && state.formStatuses[e.nama].kode !== 'H')
+        .sort((a, b) => a.nama.localeCompare(b.nama));
+      const manualVal = document.getElementById('formHadirManual').value;
+      const hadirCount = manualVal !== '' ? Number(manualVal) : (emps.length - absList.length);
+
+      const shiftLine = isMultiShiftDivision(divisi) ? `\nShift : ${shift}` : '';
+      const header = `Update Kehadiran Harian\n\nHari dan Tanggal : ${getIndoDay(tanggal)}, ${formatIndoDate(tanggal)}\nDivisi / line ${divisi}${shiftLine}\nTeknisi & SPV yang hadir :\n${hadirCount} orang\n\nKaryawan yang tidak hadir :`;
+      if (!absList.length) {
+        return `${header}\n- Nihil (Lengkap)\n\nKeterangan\n- Lengkap`;
+      }
+      const absLines = absList.map((e, i) => `${i + 1}. ${titleCaseName(e.nama)} ( ${state.formStatuses[e.nama].kode.toLowerCase()} )`).join('\n');
+      const ketLines = absList.map((e, i) => `${i + 1}. ${state.formStatuses[e.nama].ket || STATUS_MAP[state.formStatuses[e.nama].kode]}`).join('\n');
+      return `${header}\n${absLines}\n\nKeterangan\n${ketLines}`;
+    }
+
+    function titleCaseName(str) {
+      return String(str || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function updateWaPreviewBox(emps) {
+      document.getElementById('waPreviewBox').textContent = buildWaTextFromForm(emps);
+    }
+
+    async function copyWaFromForm() {
+      const divisi = document.getElementById('formDivisi').value;
+      const emps = getActiveEmployees().filter(e => e.divisi === divisi);
+      const txt = buildWaTextFromForm(emps);
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Format laporan WA berhasil disalin! Silakan paste ke grup WA.', 'success');
+      } catch (e) {
+        showToast('Pilih & salin manual dari kotak Preview Pesan WA di bawah.', 'error');
+      }
+    }
+
+    async function saveFormReport() {
+      const tanggal = document.getElementById('formTanggal').value;
+      const divisi = document.getElementById('formDivisi').value;
+      const shift = normalizeShift(document.getElementById('formShift').value, divisi);
+      if (!tanggal || !divisi) return showToast('Pilih tanggal dan divisi.', 'error');
+      const emps = getActiveEmployees().filter(e => e.divisi === divisi);
+      const entries = emps
+        .filter(e => state.formStatuses[e.nama] && state.formStatuses[e.nama].kode !== 'H')
+        .map(e => ({
+          nama: e.nama,
+          kode: state.formStatuses[e.nama].kode,
+          status: STATUS_MAP[state.formStatuses[e.nama].kode] || 'Ijin',
+          keterangan: state.formStatuses[e.nama].ket || STATUS_MAP[state.formStatuses[e.nama].kode] || '',
+        }));
+      const manualVal = document.getElementById('formHadirManual').value;
+      const hadirLaporan = manualVal !== '' ? Number(manualVal) : (emps.length - entries.length);
+      const rawText = buildWaTextFromForm(emps);
+
+      const btns = [document.getElementById('btnSaveForm'), document.getElementById('btnSaveFormBottom')];
+      btns.forEach(b => { b.disabled = true; b.innerHTML = '<span class="loading-inline"></span> Menyimpan...'; });
+      try {
+        const res = await apiCall('saveReports', {
+          replaceExisting: true,
+          reports: [{ tanggal, divisi, shift, hadirLaporan, sumber: 'Form SPV', rawText, entries }],
+        });
+        state.logs = res.logs;
+        state.dailyReports = res.dailyReports;
+        refreshAllViews();
+        const divLabel = isMultiShiftDivision(divisi) ? `${divisi} (${shift})` : divisi;
+        showToast(`Laporan ${divLabel} (${formatIndoDate(tanggal)}) berhasil disimpan!`, 'success');
+      } catch (err) {
+        showToast('Gagal menyimpan: ' + err, 'error');
+      } finally {
+        btns.forEach(b => { b.disabled = false; b.textContent = '💾 Simpan ke Spreadsheet'; });
+      }
+    }
+
+    // =========================================================================
+    // RENDERING: TAB 0 (DASHBOARD HRD)
+    // =========================================================================
+    function renderHrdDashboard() {
+      const today = state.today || getTodayIso();
+      const thisMonth = today.slice(0, 7);
+      const activeEmps = getActiveEmployees();
+      const divs = getDivisions();
+      const isWeekendToday = isWeekendIsoDate(today);
+      const expectedDivs = divs.filter(d => isDivisionWorkingOnDate(d, today));
+      const expectedEmps = activeEmps.filter(e => isDivisionWorkingOnDate(e.divisi, today));
+
+      const heroSub = document.getElementById('hrdHeroSub');
+      if (heroSub) {
+        heroSub.textContent = isWeekendToday
+          ? `${getIndoDay(today)}, ${formatIndoDate(today)} • Akhir pekan: hanya divisi Security (7 HK) yang aktif (${expectedEmps.length} karyawan)`
+          : `${getIndoDay(today)}, ${formatIndoDate(today)} • Total ${activeEmps.length} karyawan aktif di ${divs.length} divisi`;
+      }
+
+      const logsToday = state.logs.filter(l => l.tanggal === today);
+      const repsToday = state.dailyReports.filter(r => r.tanggal === today);
+      const expectedNameSet = new Set(expectedEmps.map(e => e.nama.toUpperCase()));
+      const uniqueAbsentToday = new Set(
+        logsToday
+          .filter(l => expectedNameSet.has(l.nama.toUpperCase()))
+          .map(l => l.nama.toUpperCase())
+      ).size;
+      const hadirCount = Math.max(0, expectedEmps.length - uniqueAbsentToday);
+      const ratePct = expectedEmps.length ? Math.round((hadirCount / expectedEmps.length) * 1000) / 10 : 100;
+
+      document.getElementById('hrdKpiRate').textContent = `${ratePct}%`;
+      document.getElementById('hrdKpiRateSub').textContent = `${hadirCount} hadir • ${uniqueAbsentToday} tidak hadir`;
+
+      // Compliance (hanya divisi wajib kerja pada tanggal tersebut)
+      const repByDiv = {};
+      repsToday.forEach(r => {
+        const dk = r.divisi.toLowerCase();
+        if (!repByDiv[dk]) repByDiv[dk] = new Set();
+        repByDiv[dk].add(normalizeShift(r.shift, r.divisi).toLowerCase());
+      });
+
+      const pendingItems = [];
+      let reportedDivs = 0;
+      expectedDivs.forEach(d => {
+        const expected = getDivisionShifts(d);
+        const done = repByDiv[d.toLowerCase()] || new Set();
+        const missing = expected.filter(s => !done.has(s.toLowerCase()));
+        if (missing.length === 0) {
+          reportedDivs++;
+        } else {
+          pendingItems.push({ divisi: d, missing });
+        }
+      });
+
+      document.getElementById('hrdKpiCompliance').textContent = `${reportedDivs}/${expectedDivs.length}`;
+      document.getElementById('hrdKpiComplianceSub').textContent = pendingItems.length === 0
+        ? (isWeekendToday ? 'Security lengkap ✓ (5 HK libur)' : 'Semua divisi lengkap ✓')
+        : `${pendingItems.length} divisi belum lengkap`;
+
+      // Cuti today
+      const cutiToday = (state.cutiList || []).filter(c => c.tanggalMulai <= today && c.tanggalSelesai >= today);
+      document.getElementById('hrdKpiCuti').textContent = cutiToday.length;
+      document.getElementById('hrdKpiCutiSub').textContent = state.cutiConfig && state.cutiConfig.connected
+        ? (state.cutiConfig.lastSync ? `Sync: ${state.cutiConfig.lastSync.slice(0, 16)}` : 'Terhubung HRD')
+        : 'Integrasi belum diatur';
+
+      // Month totals
+      const monthLogs = state.logs.filter(l => (l.bulan || l.tanggal.slice(0, 7)) === thisMonth);
+      const cnt = (arr, k) => arr.filter(l => l.kode === k).length;
+      const totMonth = cnt(monthLogs, 'C') + cnt(monthLogs, 'I') + cnt(monthLogs, 'S') + cnt(monthLogs, 'A');
+      document.getElementById('hrdKpiMonth').textContent = totMonth;
+      document.getElementById('hrdKpiMonthSub').textContent = `C:${cnt(monthLogs, 'C')}  I:${cnt(monthLogs, 'I')}  S:${cnt(monthLogs, 'S')}  A:${cnt(monthLogs, 'A')}`;
+
+      // Division bar chart (Month)
+      const divStats = divs.map(d => {
+        const dl = monthLogs.filter(l => l.divisi.toLowerCase() === d.toLowerCase());
+        const tot = cnt(dl, 'C') + cnt(dl, 'I') + cnt(dl, 'S') + cnt(dl, 'A');
+        return { divisi: d, tot };
+      }).sort((a, b) => b.tot - a.tot || a.divisi.localeCompare(b.divisi));
+      const maxDivTot = Math.max(1, ...divStats.map(x => x.tot));
+      document.getElementById('hrdDivChart').innerHTML = divStats.slice(0, 8).map(x => `
+        <div class="bar-row">
+          <div class="bar-label" title="${escapeHtml(x.divisi)}">${escapeHtml(x.divisi)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((x.tot / maxDivTot) * 100)}%;"></div></div>
+          <div class="bar-val">${x.tot}</div>
+        </div>
+      `).join('');
+
+      // 7-day trend chart
+      const [y, m, d] = today.split('-').map(Number);
+      const baseDt = new Date(y, m - 1, d);
+      const days7 = [];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(baseDt);
+        dt.setDate(baseDt.getDate() - i);
+        const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        const count = state.logs.filter(l => l.tanggal === iso).length;
+        days7.push({ iso, label: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`, count });
+      }
+      const max7 = Math.max(1, ...days7.map(x => x.count));
+      document.getElementById('hrdTrendChart').innerHTML = days7.map(x => {
+        const hPx = x.count === 0 ? 4 : Math.max(10, Math.round((x.count / max7) * 92));
+        return `
+          <div class="trend-col" title="${x.label}: ${x.count} catatan">
+            <div class="trend-count">${x.count}</div>
+            <div class="trend-bar ${x.count === 0 ? 'zero' : ''}" style="height:${hPx}px;"></div>
+            <div class="trend-lbl">${x.label}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Pending divisions box
+      const pendingBox = document.getElementById('hrdPendingBox');
+      if (!pendingItems.length) {
+        pendingBox.innerHTML = `<div class="alert alert-success" style="margin:0;">🎉 Semua ${expectedDivs.length} divisi wajib lapor sudah mengirim laporan hari ini!</div>`;
+      } else {
+        pendingBox.innerHTML = pendingItems.map(p => `
+          <div class="emp-row" style="cursor:pointer;" onclick="jumpToForm('${escapeHtml(p.divisi).replace(/'/g, "\\'")}', '${escapeHtml(today)}', '${escapeHtml(p.missing[0])}')">
+            <div>
+              <div class="emp-name">${escapeHtml(p.divisi)}</div>
+              ${isMultiShiftDivision(p.divisi) ? `<div style="font-size:11.5px; color:var(--text-soft);">Belum: ${escapeHtml(p.missing.join(', '))}</div>` : ''}
+            </div>
+            <span class="badge badge-warn">Isi Laporan →</span>
+          </div>
+        `).join('');
+      }
+
+      // Early warning employees box (Month)
+      const empWarnList = activeEmps.map(e => {
+        const el = monthLogs.filter(l => l.nama.toUpperCase() === e.nama.toUpperCase());
+        const cA = cnt(el, 'A'), cS = cnt(el, 'S'), cI = cnt(el, 'I'), cC = cnt(el, 'C');
+        const tot = cA + cS + cI + cC;
+        return { ...e, cA, cS, cI, cC, tot };
+      })
+      .filter(e => e.cA >= 1 || e.cS >= 3 || e.tot >= 3)
+      .sort((a, b) => b.cA - a.cA || b.tot - a.tot || a.nama.localeCompare(b.nama));
+
+      const alertBox = document.getElementById('hrdAlertEmpBox');
+      if (!empWarnList.length) {
+        alertBox.innerHTML = `<div class="alert alert-success" style="margin:0;">✓ Tidak ada karyawan dengan Alpha atau akumulasi absen tinggi bulan ini.</div>`;
+      } else {
+        alertBox.innerHTML = empWarnList.slice(0, 8).map(e => `
+          <div class="emp-row" style="background:${e.cA > 0 ? '#fef2f2' : '#fffbeb'}; border-color:${e.cA > 0 ? '#fecaca' : '#fde68a'};">
+            <div>
+              <div class="emp-name">${escapeHtml(e.nama)}</div>
+              <div style="font-size:11.5px; color:var(--text-soft);">${escapeHtml(e.divisi)}</div>
+            </div>
+            <div class="btn-row">
+              ${e.cA ? `<span class="badge badge-A">A:${e.cA}</span>` : ''}
+              ${e.cS ? `<span class="badge badge-S">S:${e.cS}</span>` : ''}
+              ${e.cI ? `<span class="badge badge-I">I:${e.cI}</span>` : ''}
+              ${e.cC ? `<span class="badge badge-C">C:${e.cC}</span>` : ''}
+              <span class="badge badge-muted">Tot:${e.tot}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Recent approved HRD leave
+      const recentCuti = (state.cutiList || [])
+        .slice()
+        .sort((a, b) => b.tanggalMulai.localeCompare(a.tanggalMulai))
+        .slice(0, 6);
+      const recentWrap = document.getElementById('hrdRecentCutiWrap');
+      if (!recentCuti.length) {
+        recentWrap.innerHTML = '<div class="empty-state">Belum ada data cuti tersinkron dari Sistem Cuti.</div>';
+      } else {
+        recentWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Karyawan</th>
+                <th>Divisi</th>
+                <th>Periode</th>
+                <th class="text-center">Hari</th>
+                <th>Jenis</th>
+                <th class="text-center">Approval HRD</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${recentCuti.map(c => `
+                <tr>
+                  <td style="font-weight:600;">${escapeHtml(c.nama)}</td>
+                  <td>${escapeHtml(c.divisi)}</td>
+                  <td style="white-space:nowrap;">${escapeHtml(formatIndoDate(c.tanggalMulai))}${c.tanggalSelesai !== c.tanggalMulai ? ' s/d ' + escapeHtml(formatIndoDate(c.tanggalSelesai)) : ''}</td>
+                  <td class="text-center">${escapeHtml(c.jumlahHari)}</td>
+                  <td>${escapeHtml(c.jenis)}</td>
+                  <td class="text-center"><span class="badge badge-ok">${escapeHtml(c.status)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // RENDERING: TAB 3 (MONITORING HARIAN & REKAP BULANAN)
+    // =========================================================================
+    function renderMonitoring() {
+      const tanggal = document.getElementById('monTanggal').value || state.today;
+      const activeEmps = getActiveEmployees();
+      const divs = getDivisions();
+      const repsToday = state.dailyReports.filter(d => d.tanggal === tanggal);
+      const logsToday = state.logs.filter(l => l.tanggal === tanggal);
+
+      const repByDiv = {};
+      repsToday.forEach(r => {
+        const dk = r.divisi.toLowerCase();
+        if (!repByDiv[dk]) repByDiv[dk] = {};
+        const sh = normalizeShift(r.shift, r.divisi).toLowerCase();
+        repByDiv[dk][sh] = r;
+      });
+
+      const isWeekend = isWeekendIsoDate(tanggal);
+      const expectedDivs = divs.filter(d => isDivisionWorkingOnDate(d, tanggal));
+      const expectedEmps = activeEmps.filter(e => isDivisionWorkingOnDate(e.divisi, tanggal));
+      const reportedCount = expectedDivs.filter(d => {
+        const expected = getDivisionShifts(d);
+        const map = repByDiv[d.toLowerCase()] || {};
+        return expected.every(s => Boolean(map[s.toLowerCase()]));
+      }).length;
+      const pendingCount = expectedDivs.length - reportedCount;
+      const cntC = logsToday.filter(l => l.kode === 'C').length;
+      const cntI = logsToday.filter(l => l.kode === 'I').length;
+      const cntS = logsToday.filter(l => l.kode === 'S').length;
+      const cntA = logsToday.filter(l => l.kode === 'A').length;
+      const singleShiftSelisih = repsToday
+        .filter(r => !isMultiShiftDivision(r.divisi))
+        .reduce((acc, r) => acc + (r.selisih === '' || r.selisih === null ? 0 : Number(r.selisih)), 0);
+      const multiShiftSelisih = divs
+        .filter(d => isMultiShiftDivision(d))
+        .reduce((acc, d) => {
+          const expected = getDivisionShifts(d);
+          const shiftMap = repByDiv[d.toLowerCase()] || {};
+          const allDone = expected.every(s => Boolean(shiftMap[s.toLowerCase()]));
+          if (!allDone) return acc;
+          const divReps = expected.map(s => shiftMap[s.toLowerCase()]);
+          const hasHadir = divReps.some(r => r.hadirLaporan !== '' && r.hadirLaporan !== null);
+          if (!hasHadir) return acc;
+          const activeInDiv = activeEmps.filter(e => e.divisi === d).length;
+          const sumHadir = divReps.reduce((s, r) => s + (r.hadirLaporan === '' || r.hadirLaporan === null ? 0 : Number(r.hadirLaporan)), 0);
+          const sumAbsen = divReps.reduce((s, r) => s + Number(r.tidakHadirCount || 0), 0);
+          return acc + (activeInDiv - (sumHadir + sumAbsen));
+        }, 0);
+      const totalSelisih = singleShiftSelisih + multiShiftSelisih;
+
+      document.getElementById('kpiTotalEmp').textContent = expectedEmps.length;
+      document.getElementById('kpiTotalDiv').textContent = isWeekend
+        ? `${expectedDivs.length} divisi aktif (Akhir pekan)`
+        : `${divs.length} divisi aktif`;
+      document.getElementById('kpiReported').textContent = `${reportedCount}/${expectedDivs.length}`;
+      document.getElementById('kpiPendingSub').textContent = `${pendingCount} belum lapor`;
+      document.getElementById('kpiAbsent').textContent = logsToday.length;
+      document.getElementById('kpiAbsentBreak').textContent = `C:${cntC}  I:${cntI}  S:${cntS}  A:${cntA}`;
+      document.getElementById('kpiSelisih').textContent = (totalSelisih > 0 ? '+' : '') + totalSelisih;
+
+      // Division status grid
+      document.getElementById('divStatusGrid').innerHTML = divs.map(d => {
+        const shiftMap = repByDiv[d.toLowerCase()] || {};
+        const expectedShifts = getDivisionShifts(d);
+        const countDiv = activeEmps.filter(e => e.divisi === d).length;
+
+        if (isMultiShiftDivision(d)) {
+          const doneCount = expectedShifts.filter(s => Boolean(shiftMap[s.toLowerCase()])).length;
+          const allDone = doneCount === expectedShifts.length;
+          const cardClass = allDone ? 'reported' : (doneCount > 0 ? 'partial' : 'pending');
+          const badgeClass = allDone ? 'badge-ok' : (doneCount > 0 ? 'badge-warn' : 'badge-muted');
+          const firstMissing = expectedShifts.find(s => !shiftMap[s.toLowerCase()]) || expectedShifts[0];
+          const shiftPills = expectedShifts.map(s => {
+            const rep = shiftMap[s.toLowerCase()];
+            const short = s.replace('Shift ', 'S');
+            return rep
+              ? `<span class="badge badge-ok" style="font-size:10.5px;">${short} ✓ (${rep.hadirLaporan === '' ? '-' : rep.hadirLaporan})</span>`
+              : `<span class="badge badge-muted" style="font-size:10.5px;">${short} ⏳</span>`;
+          }).join(' ');
+          const divReps = expectedShifts.map(s => shiftMap[s.toLowerCase()]).filter(Boolean);
+          const sumHadir = divReps.reduce((s, r) => s + (r.hadirLaporan === '' || r.hadirLaporan === null ? 0 : Number(r.hadirLaporan)), 0);
+          const sumAbsen = divReps.reduce((s, r) => s + Number(r.tidakHadirCount || 0), 0);
+          const hasHadir = divReps.some(r => r.hadirLaporan !== '' && r.hadirLaporan !== null);
+          const combinedSelisih = allDone && hasHadir ? (countDiv - (sumHadir + sumAbsen)) : null;
+          return `
+            <div class="div-card ${cardClass}" onclick="jumpToForm('${escapeHtml(d).replace(/'/g, "\\'")}', '${escapeHtml(tanggal)}', '${escapeHtml(firstMissing)}')">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <div class="div-card-name">${escapeHtml(d)}</div>
+                <span class="badge ${badgeClass}">${doneCount}/${expectedShifts.length} Shift</span>
+              </div>
+              <div class="div-card-meta" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;">
+                ${shiftPills}
+              </div>
+              ${divReps.length ? `
+                <div class="div-card-meta" style="margin-top:2px;">
+                  Total: <b>${hasHadir ? sumHadir : '-'}</b> hadir | <b>${sumAbsen}</b> absen${combinedSelisih !== null ? ` | Selisih: <b>${combinedSelisih > 0 ? '+' : ''}${combinedSelisih}</b>` : ' | <i>Menunggu shift lain</i>'}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        const rep = shiftMap['pagi'];
+        const isOffWeekend = !isDivisionWorkingOnDate(d, tanggal);
+        return `
+          <div class="div-card ${rep ? 'reported' : 'pending'}" onclick="jumpToForm('${escapeHtml(d).replace(/'/g, "\\'")}', '${escapeHtml(tanggal)}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div class="div-card-name">${escapeHtml(d)}</div>
+              <span class="badge ${rep ? 'badge-ok' : 'badge-muted'}">${rep ? 'Sudah' : (isOffWeekend ? 'Libur (5 HK)' : 'Belum')}</span>
+            </div>
+            <div class="div-card-meta">
+              ${rep
+                ? `Hadir: <b>${rep.hadirLaporan === '' ? '-' : rep.hadirLaporan}</b> | Absen: <b>${rep.tidakHadirCount}</b>`
+                : (isOffWeekend ? `Hari libur (5 hari kerja)` : `Master: ${countDiv} org (klik utk isi)`)
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Cross-check with approved leave from Sistem Cuti
+      renderCutiCrossCheck(tanggal, logsToday);
+
+      // Daily absences table
+      const absWrap = document.getElementById('dailyAbsenceTableWrap');
+      if (!logsToday.length) {
+        absWrap.innerHTML = `<div class="empty-state">Belum ada data tidak hadir pada tanggal ${formatIndoDate(tanggal)}.</div>`;
+      } else {
+        absWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Divisi</th>
+                <th>Shift</th>
+                <th>Nama Karyawan</th>
+                <th class="text-center">Status</th>
+                <th>Keterangan</th>
+                <th>Sumber</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logsToday.map((l, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${escapeHtml(l.divisi)}</td>
+                  <td><span class="badge badge-muted">${escapeHtml(normalizeShift(l.shift, l.divisi))}</span></td>
+                  <td style="font-weight:600;">${escapeHtml(l.nama)}</td>
+                  <td class="text-center"><span class="badge badge-${escapeHtml(l.kode)}">${escapeHtml(l.kode)} - ${escapeHtml(l.status)}</span></td>
+                  <td>${escapeHtml(l.keterangan)}</td>
+                  <td><span class="badge badge-muted">${escapeHtml(l.sumber)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // Daily reports submitted table
+      const repWrap = document.getElementById('dailyReportTableWrap');
+      if (!repsToday.length) {
+        repWrap.innerHTML = `<div class="empty-state">Belum ada laporan divisi yang masuk pada ${formatIndoDate(tanggal)}.</div>`;
+      } else {
+        repWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Divisi</th>
+                <th>Shift</th>
+                <th class="text-center">Aktif</th>
+                <th class="text-center">Hadir WA</th>
+                <th class="text-center">Tidak Hadir</th>
+                <th class="text-center">Selisih</th>
+                <th>Ringkasan</th>
+                <th class="text-center">Sumber</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${repsToday.map(r => `
+                <tr>
+                  <td style="font-weight:600;">${escapeHtml(r.divisi)}</td>
+                  <td><span class="badge badge-muted">${escapeHtml(normalizeShift(r.shift, r.divisi))}</span></td>
+                  <td class="text-center">${r.totalAktif}</td>
+                  <td class="text-center">${r.hadirLaporan === '' ? '-' : r.hadirLaporan}</td>
+                  <td class="text-center">${r.tidakHadirCount}</td>
+                  <td class="text-center">${r.selisih === '' ? '-' : (r.selisih > 0 ? '+' + r.selisih : r.selisih)}</td>
+                  <td style="max-width:260px;">${escapeHtml(r.daftarTidakHadir)}</td>
+                  <td class="text-center"><span class="badge badge-muted">${escapeHtml(r.sumber)}</span></td>
+                  <td class="text-center">
+                    <button class="btn btn-danger-soft btn-sm" onclick="handleDeleteReport('${escapeHtml(r.reportId)}')">Hapus</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function jumpToForm(divisi, tanggal, shift) {
+      document.getElementById('formTanggal').value = tanggal;
+      document.getElementById('formDivisi').value = divisi;
+      populateFormShiftDropdown(shift);
+      syncFormStateFromExisting();
+      switchTab('form');
+    }
+
+    async function handleDeleteReport(reportId) {
+      if (!confirm('Hapus laporan ini beserta semua baris absensinya?')) return;
+      try {
+        const res = await apiCall('deleteReportById', reportId);
+        state.logs = res.logs;
+        state.dailyReports = res.dailyReports;
+        refreshAllViews();
+        showToast('Laporan berhasil dihapus.', 'success');
+      } catch (err) {
+        showToast('Gagal menghapus: ' + err, 'error');
+      }
+    }
+
+    function renderDateRangeRecap() {
+      const startEl = document.getElementById('rangeStart');
+      const endEl = document.getElementById('rangeEnd');
+      const start = startEl.value || (state.today.slice(0, 7) + '-01');
+      const end = endEl.value || state.today;
+      const warnEl = document.getElementById('rangeWarning');
+
+      if (start > end) {
+        warnEl.style.display = 'block';
+        warnEl.textContent = '⚠️ Tanggal awal tidak boleh lebih besar dari tanggal akhir.';
+        document.getElementById('kpiRangeDays').textContent = '0';
+        document.getElementById('kpiRangeLabel').textContent = 'Rentang tidak valid';
+        document.getElementById('kpiRangeTotal').textContent = '0';
+        document.getElementById('kpiRangeAllLogs').textContent = '0 total catatan';
+        document.getElementById('kpiRangeBreak').textContent = 'C:0 I:0 S:0 A:0';
+        document.getElementById('kpiRangeBreak2').textContent = 'DL:0 O:0 T:0';
+        document.getElementById('kpiRangeEmpCount').textContent = '0';
+        document.getElementById('kpiRangeReportCount').textContent = '0 laporan masuk';
+        document.getElementById('rangeDivTableWrap').innerHTML = '<div class="empty-state">Perbaiki rentang tanggal terlebih dahulu.</div>';
+        document.getElementById('rangeEmpTableWrap').innerHTML = '';
+        document.getElementById('rangeDetailLogWrap').innerHTML = '';
+        return;
+      }
+      warnEl.style.display = 'none';
+
+      const divFilter = document.getElementById('rangeDivFilter').value || 'ALL';
+      const search = (document.getElementById('rangeSearch').value || '').trim().toLowerCase();
+      const onlyAbsent = document.getElementById('rangeOnlyAbsent').checked;
+
+      const activeEmps = getActiveEmployees();
+      const divs = getDivisions();
+      const rangeLogs = state.logs.filter(l => {
+        if (!l.tanggal || l.tanggal < start || l.tanggal > end) return false;
+        if (divFilter !== 'ALL' && l.divisi !== divFilter) return false;
+        return true;
+      });
+      const rangeReports = state.dailyReports.filter(r => {
+        if (!r.tanggal || r.tanggal < start || r.tanggal > end) return false;
+        if (divFilter !== 'ALL' && r.divisi !== divFilter) return false;
+        return true;
+      });
+
+      const d1 = new Date(start + 'T00:00:00');
+      const d2 = new Date(end + 'T00:00:00');
+      const dayCount = Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+      const cnt = (arr, k) => arr.filter(l => l.kode === k).length;
+      const totCISA = cnt(rangeLogs, 'C') + cnt(rangeLogs, 'I') + cnt(rangeLogs, 'S') + cnt(rangeLogs, 'A');
+      const affectedEmpCount = new Set(rangeLogs.map(l => l.nama.toUpperCase())).size;
+
+      document.getElementById('kpiRangeDays').textContent = `${dayCount} hr`;
+      document.getElementById('kpiRangeLabel').textContent = `${formatIndoDate(start)} – ${formatIndoDate(end)}`;
+      document.getElementById('kpiRangeTotal').textContent = totCISA;
+      document.getElementById('kpiRangeAllLogs').textContent = `${rangeLogs.length} total catatan`;
+      document.getElementById('kpiRangeBreak').textContent = `C:${cnt(rangeLogs, 'C')}  I:${cnt(rangeLogs, 'I')}  S:${cnt(rangeLogs, 'S')}  A:${cnt(rangeLogs, 'A')}`;
+      document.getElementById('kpiRangeBreak2').textContent = `DL:${cnt(rangeLogs, 'DL')}  O:${cnt(rangeLogs, 'O')}  T:${cnt(rangeLogs, 'T')}`;
+      document.getElementById('kpiRangeEmpCount').textContent = affectedEmpCount;
+      document.getElementById('kpiRangeReportCount').textContent = `${rangeReports.length} laporan masuk`;
+
+      // Ringkasan per divisi
+      const divRows = divs
+        .filter(d => divFilter === 'ALL' || d === divFilter)
+        .map(d => {
+          const dLogs = rangeLogs.filter(l => l.divisi.toLowerCase() === d.toLowerCase());
+          const counts = { C: 0, I: 0, S: 0, A: 0, DL: 0, O: 0, T: 0 };
+          dLogs.forEach(l => { if (counts[l.kode] !== undefined) counts[l.kode]++; });
+          return {
+            divisi: d,
+            aktif: activeEmps.filter(e => e.divisi === d).length,
+            ...counts,
+            total: counts.C + counts.I + counts.S + counts.A,
+          };
+        });
+
+      const sumCol = k => divRows.reduce((s, r) => s + r[k], 0);
+      document.getElementById('rangeDivTableWrap').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Divisi</th>
+              <th class="text-center">Aktif</th>
+              <th class="text-center">C</th>
+              <th class="text-center">I</th>
+              <th class="text-center">S</th>
+              <th class="text-center">A</th>
+              <th class="text-center">DL</th>
+              <th class="text-center">O</th>
+              <th class="text-center">T</th>
+              <th class="text-center">Total (C+I+S+A)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${divRows.map(r => `
+              <tr>
+                <td style="font-weight:600;">${escapeHtml(r.divisi)}</td>
+                <td class="text-center">${r.aktif}</td>
+                <td class="text-center">${r.C || '-'}</td>
+                <td class="text-center">${r.I || '-'}</td>
+                <td class="text-center">${r.S || '-'}</td>
+                <td class="text-center">${r.A || '-'}</td>
+                <td class="text-center">${r.DL || '-'}</td>
+                <td class="text-center">${r.O || '-'}</td>
+                <td class="text-center">${r.T || '-'}</td>
+                <td class="text-center" style="font-weight:700;">${r.total}</td>
+              </tr>
+            `).join('')}
+            <tr style="background:#f1f5f9; font-weight:700;">
+              <td>TOTAL</td>
+              <td class="text-center">${sumCol('aktif')}</td>
+              <td class="text-center">${sumCol('C')}</td>
+              <td class="text-center">${sumCol('I')}</td>
+              <td class="text-center">${sumCol('S')}</td>
+              <td class="text-center">${sumCol('A')}</td>
+              <td class="text-center">${sumCol('DL')}</td>
+              <td class="text-center">${sumCol('O')}</td>
+              <td class="text-center">${sumCol('T')}</td>
+              <td class="text-center">${sumCol('total')}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      // Rekap per karyawan
+      const empRows = activeEmps
+        .filter(e => divFilter === 'ALL' || e.divisi === divFilter)
+        .filter(e => !search || e.nama.toLowerCase().includes(search))
+        .map(e => {
+          const eLogs = rangeLogs.filter(l => l.nama.toUpperCase() === e.nama.toUpperCase());
+          const counts = { C: 0, I: 0, S: 0, A: 0, DL: 0, O: 0, T: 0 };
+          eLogs.forEach(l => { if (counts[l.kode] !== undefined) counts[l.kode]++; });
+          return {
+            ...e,
+            ...counts,
+            total: counts.C + counts.I + counts.S + counts.A,
+            any: eLogs.length,
+          };
+        })
+        .filter(r => !onlyAbsent || r.any > 0);
+
+      document.getElementById('rangeEmpTableWrap').innerHTML = empRows.length === 0
+        ? '<div class="empty-state">Tidak ada data karyawan sesuai filter pada rentang tanggal ini.</div>'
+        : `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama Karyawan</th>
+                <th>Divisi</th>
+                <th class="text-center">C</th>
+                <th class="text-center">I</th>
+                <th class="text-center">S</th>
+                <th class="text-center">A</th>
+                <th class="text-center">DL</th>
+                <th class="text-center">O</th>
+                <th class="text-center">T</th>
+                <th class="text-center">Total (C+I+S+A)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${empRows.map(r => `
+                <tr>
+                  <td style="color:var(--text-soft); font-size:12px;">${escapeHtml(r.id)}</td>
+                  <td style="font-weight:600;">${escapeHtml(r.nama)}</td>
+                  <td>${escapeHtml(r.divisi)}</td>
+                  <td class="text-center">${r.C || '-'}</td>
+                  <td class="text-center">${r.I || '-'}</td>
+                  <td class="text-center">${r.S || '-'}</td>
+                  <td class="text-center">${r.A || '-'}</td>
+                  <td class="text-center">${r.DL || '-'}</td>
+                  <td class="text-center">${r.O || '-'}</td>
+                  <td class="text-center">${r.T || '-'}</td>
+                  <td class="text-center" style="font-weight:700; ${r.total > 0 ? 'color:var(--danger);' : ''}">${r.total}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+      // Detail log
+      const filteredLogs = rangeLogs
+        .filter(l => !search || l.nama.toLowerCase().includes(search))
+        .slice()
+        .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.divisi.localeCompare(b.divisi) || a.nama.localeCompare(b.nama));
+
+      document.getElementById('rangeDetailLogWrap').innerHTML = filteredLogs.length === 0
+        ? '<div class="empty-state">Tidak ada catatan ketidakhadiran pada rentang tanggal ini.</div>'
+        : `
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Hari</th>
+                <th>Divisi</th>
+                <th>Shift</th>
+                <th>Nama Karyawan</th>
+                <th class="text-center">Status</th>
+                <th>Keterangan</th>
+                <th>Sumber</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredLogs.map(l => `
+                <tr>
+                  <td style="white-space:nowrap;">${escapeHtml(formatIndoDate(l.tanggal))}</td>
+                  <td>${escapeHtml(l.hari)}</td>
+                  <td>${escapeHtml(l.divisi)}</td>
+                  <td><span class="badge badge-muted">${escapeHtml(normalizeShift(l.shift, l.divisi))}</span></td>
+                  <td style="font-weight:600;">${escapeHtml(l.nama)}</td>
+                  <td class="text-center"><span class="badge badge-${escapeHtml(l.kode)}">${escapeHtml(l.kode)} - ${escapeHtml(l.status)}</span></td>
+                  <td>${escapeHtml(l.keterangan)}</td>
+                  <td><span class="badge badge-muted">${escapeHtml(l.sumber)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+    }
+
+    function applyRangePreset(preset) {
+      const toIso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const [y, m, d] = (state.today || getTodayIso()).split('-').map(Number);
+      const today = new Date(y, m - 1, d);
+      let start = new Date(today);
+      let end = new Date(today);
+
+      if (preset === '7d') {
+        start.setDate(today.getDate() - 6);
+      } else if (preset === '30d') {
+        start.setDate(today.getDate() - 29);
+      } else if (preset === 'thisMonth') {
+        start = new Date(y, m - 1, 1);
+      } else if (preset === 'lastMonth') {
+        start = new Date(y, m - 2, 1);
+        end = new Date(y, m - 1, 0);
+      }
+
+      document.getElementById('rangeStart').value = toIso(start);
+      document.getElementById('rangeEnd').value = toIso(end);
+      renderDateRangeRecap();
+    }
+
+    function renderMonthlyRecap() {
+      const bulan = document.getElementById('rekapBulan').value || state.today.slice(0, 7);
+      const divFilter = document.getElementById('rekapDivFilter').value || 'ALL';
+      const search = (document.getElementById('rekapSearch').value || '').trim().toLowerCase();
+      const onlyAbsent = document.getElementById('rekapOnlyAbsent').checked;
+
+      const activeEmps = getActiveEmployees();
+      const divs = getDivisions();
+      const monthLogs = state.logs.filter(l => (l.bulan || l.tanggal.slice(0, 7)) === bulan);
+
+      // Summary by division
+      const divRows = divs
+        .filter(d => divFilter === 'ALL' || d === divFilter)
+        .map(d => {
+          const dLogs = monthLogs.filter(l => l.divisi.toLowerCase() === d.toLowerCase());
+          const counts = { C: 0, I: 0, S: 0, A: 0, DL: 0, O: 0, T: 0 };
+          dLogs.forEach(l => { if (counts[l.kode] !== undefined) counts[l.kode]++; });
+          return {
+            divisi: d,
+            aktif: activeEmps.filter(e => e.divisi === d).length,
+            ...counts,
+            total: counts.C + counts.I + counts.S + counts.A,
+          };
+        });
+
+      document.getElementById('monthlyDivTableWrap').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Divisi</th>
+              <th class="text-center">Aktif</th>
+              <th class="text-center">C</th>
+              <th class="text-center">I</th>
+              <th class="text-center">S</th>
+              <th class="text-center">A</th>
+              <th class="text-center">DL</th>
+              <th class="text-center">O</th>
+              <th class="text-center">T</th>
+              <th class="text-center">Total (C+I+S+A)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${divRows.map(r => `
+              <tr>
+                <td style="font-weight:600;">${escapeHtml(r.divisi)}</td>
+                <td class="text-center">${r.aktif}</td>
+                <td class="text-center">${r.C || '-'}</td>
+                <td class="text-center">${r.I || '-'}</td>
+                <td class="text-center">${r.S || '-'}</td>
+                <td class="text-center">${r.A || '-'}</td>
+                <td class="text-center">${r.DL || '-'}</td>
+                <td class="text-center">${r.O || '-'}</td>
+                <td class="text-center">${r.T || '-'}</td>
+                <td class="text-center" style="font-weight:700;">${r.total}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      // Per employee
+      const empRows = activeEmps
+        .filter(e => divFilter === 'ALL' || e.divisi === divFilter)
+        .filter(e => !search || e.nama.toLowerCase().includes(search))
+        .map(e => {
+          const eLogs = monthLogs.filter(l => l.nama.toUpperCase() === e.nama.toUpperCase());
+          const counts = { C: 0, I: 0, S: 0, A: 0, DL: 0, O: 0, T: 0 };
+          eLogs.forEach(l => { if (counts[l.kode] !== undefined) counts[l.kode]++; });
+          return {
+            ...e,
+            ...counts,
+            total: counts.C + counts.I + counts.S + counts.A,
+            any: eLogs.length,
+          };
+        })
+        .filter(r => !onlyAbsent || r.any > 0);
+
+      document.getElementById('monthlyEmpTableWrap').innerHTML = empRows.length === 0
+        ? '<div class="empty-state">Tidak ada data karyawan sesuai filter.</div>'
+        : `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama Karyawan</th>
+                <th>Divisi</th>
+                <th class="text-center">C</th>
+                <th class="text-center">I</th>
+                <th class="text-center">S</th>
+                <th class="text-center">A</th>
+                <th class="text-center">DL</th>
+                <th class="text-center">O</th>
+                <th class="text-center">T</th>
+                <th class="text-center">Total (C+I+S+A)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${empRows.map(r => `
+                <tr>
+                  <td style="color:var(--text-soft); font-size:12px;">${escapeHtml(r.id)}</td>
+                  <td style="font-weight:600;">${escapeHtml(r.nama)}</td>
+                  <td>${escapeHtml(r.divisi)}</td>
+                  <td class="text-center">${r.C || '-'}</td>
+                  <td class="text-center">${r.I || '-'}</td>
+                  <td class="text-center">${r.S || '-'}</td>
+                  <td class="text-center">${r.A || '-'}</td>
+                  <td class="text-center">${r.DL || '-'}</td>
+                  <td class="text-center">${r.O || '-'}</td>
+                  <td class="text-center">${r.T || '-'}</td>
+                  <td class="text-center" style="font-weight:700; ${r.total > 0 ? 'color:var(--danger);' : ''}">${r.total}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+    }
+
+    // =========================================================================
+    // RENDERING: TAB 4 (DATA CUTI - INTEGRASI) & CROSS-CHECK HARIAN
+    // =========================================================================
+    function renderCutiCrossCheck(tanggal, logsToday) {
+      const box = document.getElementById('cutiCrossCheckBox');
+      if (!box) return;
+      const cutiToday = (state.cutiList || []).filter(c => c.tanggalMulai <= tanggal && c.tanggalSelesai >= tanggal);
+      if (!cutiToday.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      const logByName = {};
+      logsToday.forEach(l => { logByName[l.nama.toUpperCase()] = l; });
+
+      const rowsHtml = cutiToday.map(c => {
+        const log = logByName[c.nama.toUpperCase()];
+        let statusBadge = '<span class="badge badge-warn">Belum tercatat di Log</span>';
+        if (log) {
+          if (log.kode === 'C') {
+            statusBadge = `<span class="badge badge-ok">Sinkron ✓ (${escapeHtml(log.sumber || 'Log')})</span>`;
+          } else {
+            statusBadge = `<span class="badge badge-err">Beda Kode: ${escapeHtml(log.kode)} (${escapeHtml(log.status)})</span>`;
+          }
+        }
+        const period = c.tanggalMulai === c.tanggalSelesai
+          ? formatIndoDate(c.tanggalMulai)
+          : `${formatIndoDate(c.tanggalMulai)} s/d ${formatIndoDate(c.tanggalSelesai)}`;
+        return `
+          <tr>
+            <td style="font-weight:600;">${escapeHtml(c.nama)}</td>
+            <td>${escapeHtml(c.divisi)}</td>
+            <td>${escapeHtml(c.jenis)}</td>
+            <td style="white-space:nowrap;">${escapeHtml(period)}</td>
+            <td class="text-center">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h3 class="card-title">🗓️ Cross-Check Sistem Cuti (${formatIndoDate(tanggal)})</h3>
+            <p class="card-sub">Ditemukan <b>${cutiToday.length}</b> karyawan dengan cuti disetujui pada tanggal ini.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('cuti')">Lihat Semua Data Cuti</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Karyawan</th>
+                <th>Divisi</th>
+                <th>Jenis Cuti</th>
+                <th>Periode</th>
+                <th class="text-center">Status Absensi</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderCutiSection() {
+      const cfg = state.cutiConfig || {};
+      const list = state.cutiList || [];
+      const banner = document.getElementById('cutiStatusBanner');
+      if (cfg.connected) {
+        banner.className = 'alert alert-success';
+        banner.innerHTML =
+          `✅ <b>Terhubung ke Spreadsheet Sistem Cuti</b> ` +
+          `(ID: <code>${escapeHtml(cfg.sheetIdMasked)}</code>` +
+          `${cfg.sheetName ? `, Tab: <b>${escapeHtml(cfg.sheetName)}</b>` : ''}). ` +
+          `Gunakan tombol <b>Sinkronkan Sekarang</b> untuk menarik pengajuan terbaru.`;
+      } else {
+        banner.className = 'alert alert-warn';
+        banner.innerHTML =
+          `⚙️ <b>Integrasi belum dikonfigurasi.</b> Di Google Sheets, buka menu ` +
+          `<b>📋 Rekap Absensi → 🔗 Konfigurasi Integrasi Sistem Cuti</b> lalu masukkan URL/ID Spreadsheet cuti Anda.`;
+      }
+
+      const today = state.today || getTodayIso();
+      const thisMonth = today.slice(0, 7);
+      const cutiTodayCount = list.filter(c => c.tanggalMulai <= today && c.tanggalSelesai >= today).length;
+      const cutiMonthCount = list.filter(c => {
+        return c.tanggalMulai.slice(0, 7) <= thisMonth && c.tanggalSelesai.slice(0, 7) >= thisMonth;
+      }).length;
+
+      document.getElementById('kpiCutiTotal').textContent = list.length;
+      document.getElementById('kpiCutiLastSync').textContent = cfg.lastSync ? `Sync: ${cfg.lastSync}` : 'Belum pernah sync';
+      document.getElementById('kpiCutiToday').textContent = cutiTodayCount;
+      document.getElementById('kpiCutiTodayDate').textContent = formatIndoDate(today);
+      document.getElementById('kpiCutiMonth').textContent = cutiMonthCount;
+      document.getElementById('kpiCutiMode').textContent = cfg.connected
+        ? (cfg.autoSyncLog ? 'Aktif (Auto-Log)' : 'Hanya Cross-Check')
+        : 'Belum diatur';
+
+      const search = (document.getElementById('cutiSearch').value || '').trim().toLowerCase();
+      const divFilter = document.getElementById('cutiDivFilter').value || 'ALL';
+      const monthFilter = (document.getElementById('cutiMonthFilter').value || '').trim();
+
+      const filtered = list
+        .filter(c => divFilter === 'ALL' || c.divisi === divFilter)
+        .filter(c => {
+          if (!monthFilter) return true;
+          return c.tanggalMulai.slice(0, 7) <= monthFilter && c.tanggalSelesai.slice(0, 7) >= monthFilter;
+        })
+        .filter(c => {
+          if (!search) return true;
+          return c.nama.toLowerCase().includes(search) ||
+            (c.keterangan || '').toLowerCase().includes(search) ||
+            (c.jenis || '').toLowerCase().includes(search);
+        })
+        .slice()
+        .sort((a, b) => b.tanggalMulai.localeCompare(a.tanggalMulai) || a.nama.localeCompare(b.nama));
+
+      const wrap = document.getElementById('cutiTableWrap');
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="empty-state">Belum ada data cuti yang sesuai filter.</div>';
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Karyawan</th>
+              <th>Divisi</th>
+              <th>Mulai</th>
+              <th>Selesai</th>
+              <th class="text-center">Hari</th>
+              <th>Jenis</th>
+              <th class="text-center">Status</th>
+              <th>Keterangan</th>
+              <th>Sumber</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(c => `
+              <tr>
+                <td style="font-weight:600;">${escapeHtml(c.nama)}${c.namaAsli && c.namaAsli.toUpperCase() !== c.nama.toUpperCase() ? `<div style="font-size:11px; color:var(--text-soft);">Asli: ${escapeHtml(c.namaAsli)}</div>` : ''}</td>
+                <td>${escapeHtml(c.divisi)}</td>
+                <td style="white-space:nowrap;">${escapeHtml(formatIndoDate(c.tanggalMulai))}</td>
+                <td style="white-space:nowrap;">${escapeHtml(formatIndoDate(c.tanggalSelesai))}</td>
+                <td class="text-center">${escapeHtml(c.jumlahHari)}</td>
+                <td>${escapeHtml(c.jenis)}</td>
+                <td class="text-center"><span class="badge badge-ok">${escapeHtml(c.status)}</span></td>
+                <td>${escapeHtml(c.keterangan)}</td>
+                <td><span class="badge badge-muted">${escapeHtml(c.sumber)}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function syncCutiAction() {
+      const btn = document.getElementById('btnSyncCuti');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading-inline"></span> Sinkronisasi...';
+      try {
+        const res = await apiCall('syncCutiNow');
+        state.cutiList = res.cutiList || [];
+        state.cutiConfig = res.cutiConfig || state.cutiConfig;
+        state.logs = res.logs || state.logs;
+        state.dailyReports = res.dailyReports || state.dailyReports;
+        refreshAllViews();
+        showToast(
+          `Sync selesai! ${res.importedCount} pengajuan sah (${res.syncedLogDays} hari ditambahkan ke Log_Absensi).`,
+          'success'
+        );
+      } catch (err) {
+        showToast('Gagal sync cuti: ' + err, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Sinkronkan Sekarang';
+      }
+    }
+
+    function exportCutiCsv() {
+      const list = state.cutiList || [];
+      if (!list.length) return showToast('Belum ada data cuti untuk diexport.', 'error');
+      const rows = [
+        ['Nama Karyawan', 'Divisi', 'Tanggal Mulai', 'Tanggal Selesai', 'Jumlah Hari', 'Jenis Cuti', 'Status Approval', 'Keterangan', 'Nama Asli', 'Sumber'],
+        ...list.map(c => [c.nama, c.divisi, c.tanggalMulai, c.tanggalSelesai, c.jumlahHari, c.jenis, c.status, c.keterangan, c.namaAsli, c.sumber]),
+      ];
+      downloadCsv(`Data_Cuti_${state.today}.csv`, rows);
+      showToast('Data Cuti CSV berhasil diunduh.', 'success');
+    }
+
+    // =========================================================================
+    // RENDERING: TAB 5 (MASTER KARYAWAN)
+    // =========================================================================
+    function renderEmployeesTable() {
+      const search = (document.getElementById('empSearch').value || '').trim().toLowerCase();
+      const divFilter = document.getElementById('empDivFilter').value || 'ALL';
+      const statusFilter = document.getElementById('empStatusFilter').value || 'Aktif';
+
+      const filtered = state.employees.filter(e => {
+        if (statusFilter !== 'ALL' && e.status !== statusFilter) return false;
+        if (divFilter !== 'ALL' && e.divisi !== divFilter) return false;
+        if (search && !e.nama.toLowerCase().includes(search) && !e.id.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      document.getElementById('empCountLabel').textContent = `Menampilkan ${filtered.length} dari ${state.employees.length} karyawan`;
+
+      document.getElementById('empTableWrap').innerHTML = filtered.length === 0
+        ? '<div class="empty-state">Tidak ada karyawan yang cocok.</div>'
+        : `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama Karyawan</th>
+                <th>Divisi</th>
+                <th class="text-center">Status</th>
+                <th>Keterangan</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(e => `
+                <tr>
+                  <td style="color:var(--text-soft); font-size:12px;">${escapeHtml(e.id)}</td>
+                  <td style="font-weight:600;">${escapeHtml(e.nama)}</td>
+                  <td>${escapeHtml(e.divisi)}</td>
+                  <td class="text-center"><span class="badge ${e.status === 'Aktif' ? 'badge-ok' : 'badge-muted'}">${escapeHtml(e.status)}</span></td>
+                  <td style="font-size:12px; color:var(--text-soft);">${escapeHtml(e.keterangan)}</td>
+                  <td class="text-center">
+                    <button class="btn btn-outline btn-sm" onclick="editEmployee('${escapeHtml(e.id)}')">Edit</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+    }
+
+    function editEmployee(id) {
+      const e = state.employees.find(x => x.id === id);
+      if (!e) return;
+      document.getElementById('empId').value = e.id;
+      document.getElementById('empNama').value = e.nama;
+      document.getElementById('empDivisi').value = e.divisi;
+      document.getElementById('empStatus').value = e.status;
+      document.getElementById('empKet').value = e.keterangan || '';
+      document.getElementById('empFormCard').style.display = 'block';
+      document.getElementById('empNama').focus();
+    }
+
+    // =========================================================================
+    // CSV EXPORTS
+    // =========================================================================
+    function downloadCsv(filename, rows) {
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportDailyCsv() {
+      const tgl = document.getElementById('monTanggal').value || state.today;
+      const logs = state.logs.filter(l => l.tanggal === tgl);
+      if (!logs.length) return showToast('Tidak ada data absensi di tanggal ini untuk diexport.', 'error');
+      const rows = [
+        ['Tanggal', 'Hari', 'Divisi', 'Shift', 'Nama Karyawan', 'Kode', 'Status', 'Keterangan', 'Sumber'],
+        ...logs.map(l => [l.tanggal, l.hari, l.divisi, normalizeShift(l.shift, l.divisi), l.nama, l.kode, l.status, l.keterangan, l.sumber]),
+      ];
+      downloadCsv(`Log_Absensi_${tgl}.csv`, rows);
+      showToast('Log CSV berhasil diunduh.', 'success');
+    }
+
+    function exportRangeCsv() {
+      const start = document.getElementById('rangeStart').value || (state.today.slice(0, 7) + '-01');
+      const end = document.getElementById('rangeEnd').value || state.today;
+      if (start > end) return showToast('Tanggal awal tidak boleh lebih besar dari tanggal akhir.', 'error');
+      const divFilter = document.getElementById('rangeDivFilter').value || 'ALL';
+      const rangeLogs = state.logs.filter(l => l.tanggal && l.tanggal >= start && l.tanggal <= end);
+      const emps = getActiveEmployees().filter(e => divFilter === 'ALL' || e.divisi === divFilter);
+      const rows = [
+        ['ID', 'Nama Karyawan', 'Divisi', 'Dari Tanggal', 'Sampai Tanggal', 'Cuti (C)', 'Ijin (I)', 'Sakit (S)', 'Alpha (A)', 'Dinas Luar (DL)', 'Off (O)', 'Terlambat (T)', 'Total (C+I+S+A)'],
+        ...emps.map(e => {
+          const eLogs = rangeLogs.filter(l => l.nama.toUpperCase() === e.nama.toUpperCase());
+          const c = k => eLogs.filter(l => l.kode === k).length;
+          const total = c('C') + c('I') + c('S') + c('A');
+          return [e.id, e.nama, e.divisi, start, end, c('C'), c('I'), c('S'), c('A'), c('DL'), c('O'), c('T'), total];
+        }),
+      ];
+      downloadCsv(`Rekap_Rentang_${start}_sd_${end}.csv`, rows);
+      showToast('Rekap Rentang Tanggal CSV berhasil diunduh.', 'success');
+    }
+
+    function exportRangeLogCsv() {
+      const start = document.getElementById('rangeStart').value || (state.today.slice(0, 7) + '-01');
+      const end = document.getElementById('rangeEnd').value || state.today;
+      if (start > end) return showToast('Tanggal awal tidak boleh lebih besar dari tanggal akhir.', 'error');
+      const divFilter = document.getElementById('rangeDivFilter').value || 'ALL';
+      const logs = state.logs
+        .filter(l => l.tanggal && l.tanggal >= start && l.tanggal <= end && (divFilter === 'ALL' || l.divisi === divFilter))
+        .slice()
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.divisi.localeCompare(b.divisi) || a.nama.localeCompare(b.nama));
+      if (!logs.length) return showToast('Tidak ada log absensi di rentang tanggal ini.', 'error');
+      const rows = [
+        ['Tanggal', 'Hari', 'Divisi', 'Shift', 'Nama Karyawan', 'Kode', 'Status', 'Keterangan', 'Sumber'],
+        ...logs.map(l => [l.tanggal, l.hari, l.divisi, normalizeShift(l.shift, l.divisi), l.nama, l.kode, l.status, l.keterangan, l.sumber]),
+      ];
+      downloadCsv(`Log_Rentang_${start}_sd_${end}.csv`, rows);
+      showToast('Detail Log Rentang Tanggal CSV berhasil diunduh.', 'success');
+    }
+
+    function exportMonthlyCsv() {
+      const bulan = document.getElementById('rekapBulan').value || state.today.slice(0, 7);
+      const divFilter = document.getElementById('rekapDivFilter').value || 'ALL';
+      const monthLogs = state.logs.filter(l => (l.bulan || l.tanggal.slice(0, 7)) === bulan);
+      const emps = getActiveEmployees().filter(e => divFilter === 'ALL' || e.divisi === divFilter);
+      const rows = [
+        ['ID', 'Nama Karyawan', 'Divisi', 'Bulan', 'Cuti (C)', 'Ijin (I)', 'Sakit (S)', 'Alpha (A)', 'Dinas Luar (DL)', 'Off (O)', 'Terlambat (T)', 'Total (C+I+S+A)'],
+        ...emps.map(e => {
+          const eLogs = monthLogs.filter(l => l.nama.toUpperCase() === e.nama.toUpperCase());
+          const c = k => eLogs.filter(l => l.kode === k).length;
+          const total = c('C') + c('I') + c('S') + c('A');
+          return [e.id, e.nama, e.divisi, bulan, c('C'), c('I'), c('S'), c('A'), c('DL'), c('O'), c('T'), total];
+        }),
+      ];
+      downloadCsv(`Rekap_Bulanan_${bulan}.csv`, rows);
+      showToast('Rekap Bulanan CSV berhasil diunduh.', 'success');
+    }
+
+    // =========================================================================
+    // NAVIGATION & INITIALIZATION
+    // =========================================================================
+    function populateDivisionDropdowns() {
+      const divs = getDivisions();
+      const allDivs = Array.from(new Set(state.employees.map(e => e.divisi))).sort();
+
+      const formDiv = document.getElementById('formDivisi');
+      const prevForm = formDiv.value;
+      formDiv.innerHTML = divs.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if (divs.includes(prevForm)) formDiv.value = prevForm;
+      else if (divs.includes('Painting')) formDiv.value = 'Painting';
+
+      const rangeDiv = document.getElementById('rangeDivFilter');
+      const prevRange = rangeDiv.value;
+      rangeDiv.innerHTML = `<option value="ALL">Semua Divisi</option>` + divs.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      rangeDiv.value = prevRange || 'ALL';
+
+      const rekapDiv = document.getElementById('rekapDivFilter');
+      const prevRekap = rekapDiv.value;
+      rekapDiv.innerHTML = `<option value="ALL">Semua Divisi</option>` + divs.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      rekapDiv.value = prevRekap || 'ALL';
+
+      const cutiDiv = document.getElementById('cutiDivFilter');
+      if (cutiDiv) {
+        const prevCuti = cutiDiv.value;
+        cutiDiv.innerHTML = `<option value="ALL">Semua Divisi</option>` + allDivs.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        cutiDiv.value = prevCuti || 'ALL';
+      }
+
+      const empDiv = document.getElementById('empDivFilter');
+      const prevEmp = empDiv.value;
+      empDiv.innerHTML = `<option value="ALL">Semua Divisi</option>` + allDivs.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      empDiv.value = prevEmp || 'ALL';
+
+      document.getElementById('divisiDatalist').innerHTML = allDivs.map(d => `<option value="${escapeHtml(d)}"></option>`).join('');
+    }
+
+    function refreshAllViews() {
+      populateDivisionDropdowns();
+      renderHrdDashboard();
+      renderFormEmployees();
+      renderMonitoring();
+      renderDateRangeRecap();
+      renderMonthlyRecap();
+      renderCutiSection();
+      renderEmployeesTable();
+    }
+
+    function switchTab(tabName) {
+      if (state.session && state.session.role !== 'HRD') {
+        const restricted = ['hrd', 'rekap', 'cuti', 'karyawan'];
+        if (restricted.includes(tabName)) tabName = 'form';
+      }
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tabName));
+      if (tabName === 'hrd') renderHrdDashboard();
+      if (tabName === 'rekap') { renderMonitoring(); renderDateRangeRecap(); renderMonthlyRecap(); }
+      if (tabName === 'form') syncFormStateFromExisting();
+      if (tabName === 'cuti') renderCutiSection();
+      if (tabName === 'karyawan') renderEmployeesTable();
+    }
+
+    function applyRolePermissions() {
+      const role = (state.session && state.session.role) || 'SPV';
+      const isHrd = role === 'HRD';
+      document.querySelectorAll('.tab-btn[data-role="HRD"]').forEach(btn => {
+        btn.style.display = isHrd ? '' : 'none';
+      });
+      document.getElementById('userRoleText').textContent = (state.session && state.session.displayName) || role;
+      switchTab(isHrd ? 'hrd' : 'form');
+    }
+
+    function showAppShell() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appShell').style.display = 'block';
+      applyRolePermissions();
+      initApp();
+    }
+
+    function showLoginScreen() {
+      document.getElementById('appShell').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('loginPassword').value = '';
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('loginError');
+      const btn = document.getElementById('btnLoginSubmit');
+      errBox.style.display = 'none';
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading-inline"></span> Memeriksa...';
+      try {
+        const res = await apiCall('verifyWebLogin', { username, password });
+        if (!res || !res.ok) {
+          errBox.textContent = (res && res.error) || 'Login gagal.';
+          errBox.style.display = 'block';
+          return;
+        }
+        state.session = { role: res.role, username: res.username, displayName: res.displayName };
+        try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.session)); } catch (err) {}
+        showAppShell();
+      } catch (err) {
+        errBox.textContent = 'Gagal memeriksa login: ' + err;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔐 Masuk ke Sistem';
+      }
+    }
+
+    function logoutUser() {
+      state.session = null;
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
+      showLoginScreen();
+      showToast('Anda telah keluar dari sistem.', 'info');
+    }
+
+    function bootAuth() {
+      try {
+        const saved = sessionStorage.getItem(SESSION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.role) {
+            state.session = parsed;
+            showAppShell();
+            return;
+          }
+        }
+      } catch (e) {}
+      showLoginScreen();
+    }
+
+    async function initApp() {
+      const modeText = document.getElementById('modeText');
+      const modeDot = document.getElementById('modeDot');
+      if (isGas) {
+        modeText.textContent = 'Terhubung Google Sheets';
+        modeDot.className = 'mode-dot';
+      } else if (getExternalApiUrl()) {
+        modeText.textContent = 'Terhubung Backend API';
+        modeDot.className = 'mode-dot';
+      } else {
+        modeText.textContent = 'Mode Preview Lokal';
+        modeDot.className = 'mode-dot demo';
+      }
+
+      try {
+        const data = await apiCall('getInitialData');
+        state.employees = data.employees || [];
+        state.logs = data.logs || [];
+        state.dailyReports = data.dailyReports || [];
+        state.cutiList = data.cutiList || [];
+        state.cutiConfig = data.cutiConfig || state.cutiConfig;
+        state.today = data.serverDate || getTodayIso();
+
+        if (data.spreadsheetUrl) {
+          const link = document.getElementById('sheetLink');
+          link.href = data.spreadsheetUrl;
+          link.style.display = 'inline-flex';
+        }
+
+        document.getElementById('formTanggal').value = state.today;
+        document.getElementById('monTanggal').value = state.today;
+        document.getElementById('rangeStart').value = (data.serverMonth || state.today.slice(0, 7)) + '-01';
+        document.getElementById('rangeEnd').value = state.today;
+        document.getElementById('rekapBulan').value = data.serverMonth || state.today.slice(0, 7);
+
+        refreshAllViews();
+        syncFormStateFromExisting();
+      } catch (err) {
+        showToast('Gagal memuat data awal: ' + err, 'error');
+      }
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('subtab-harian').style.display = btn.dataset.subtab === 'harian' ? 'block' : 'none';
+        document.getElementById('subtab-rentang').style.display = btn.dataset.subtab === 'rentang' ? 'block' : 'none';
+        document.getElementById('subtab-bulanan').style.display = btn.dataset.subtab === 'bulanan' ? 'block' : 'none';
+        if (btn.dataset.subtab === 'rentang') renderDateRangeRecap();
+      });
+    });
+
+    document.getElementById('btnLoadSample').addEventListener('click', () => {
+      document.getElementById('waTextarea').value = SAMPLE_WA_TEXT;
+      const chunks = splitWaReports(SAMPLE_WA_TEXT);
+      state.parsedReports = chunks.map(parseSingleWaReport);
+      renderParsedReports();
+      showToast('Contoh laporan Painting dimuat & langsung diparsing!', 'info');
+    });
+    document.getElementById('btnClearWa').addEventListener('click', () => {
+      document.getElementById('waTextarea').value = '';
+      state.parsedReports = [];
+      renderParsedReports();
+    });
+    document.getElementById('btnParseWa').addEventListener('click', () => {
+      const raw = document.getElementById('waTextarea').value.trim();
+      if (!raw) return showToast('Tempel pesan WhatsApp terlebih dahulu.', 'error');
+      state.parsedReports = splitWaReports(raw).map(parseSingleWaReport);
+      renderParsedReports();
+      showToast(`Berhasil membaca ${state.parsedReports.length} laporan. Silakan cek preview di bawah.`, 'success');
+    });
+
+    document.getElementById('formTanggal').addEventListener('change', syncFormStateFromExisting);
+    document.getElementById('formDivisi').addEventListener('change', syncFormStateFromExisting);
+    document.getElementById('formShift').addEventListener('change', syncFormStateFromExisting);
+    document.getElementById('formHadirManual').addEventListener('input', () => {
+      const divisi = document.getElementById('formDivisi').value;
+      updateFormSummary(getActiveEmployees().filter(e => e.divisi === divisi));
+    });
+    document.getElementById('btnCopyWaFormat').addEventListener('click', copyWaFromForm);
+    document.getElementById('btnCopyWaFormatBottom').addEventListener('click', copyWaFromForm);
+    document.getElementById('btnSaveForm').addEventListener('click', saveFormReport);
+    document.getElementById('btnSaveFormBottom').addEventListener('click', saveFormReport);
+
+    document.getElementById('monTanggal').addEventListener('change', renderMonitoring);
+    document.getElementById('btnRefreshData').addEventListener('click', initApp);
+    document.getElementById('btnExportDailyCsv').addEventListener('click', exportDailyCsv);
+
+    document.getElementById('rangeStart').addEventListener('change', renderDateRangeRecap);
+    document.getElementById('rangeEnd').addEventListener('change', renderDateRangeRecap);
+    document.getElementById('rangeDivFilter').addEventListener('change', renderDateRangeRecap);
+    document.getElementById('rangeSearch').addEventListener('input', renderDateRangeRecap);
+    document.getElementById('rangeOnlyAbsent').addEventListener('change', renderDateRangeRecap);
+    document.getElementById('btnExportRangeCsv').addEventListener('click', exportRangeCsv);
+    document.getElementById('btnExportRangeLogCsv').addEventListener('click', exportRangeLogCsv);
+    document.querySelectorAll('[data-range-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyRangePreset(btn.dataset.rangePreset));
+    });
+
+    document.getElementById('rekapBulan').addEventListener('change', renderMonthlyRecap);
+    document.getElementById('rekapDivFilter').addEventListener('change', renderMonthlyRecap);
+    document.getElementById('rekapSearch').addEventListener('input', renderMonthlyRecap);
+    document.getElementById('rekapOnlyAbsent').addEventListener('change', renderMonthlyRecap);
+    document.getElementById('btnExportMonthlyCsv').addEventListener('click', exportMonthlyCsv);
+
+    document.getElementById('btnSyncCuti').addEventListener('click', syncCutiAction);
+    document.getElementById('btnExportCutiCsv').addEventListener('click', exportCutiCsv);
+    document.getElementById('cutiSearch').addEventListener('input', renderCutiSection);
+    document.getElementById('cutiDivFilter').addEventListener('change', renderCutiSection);
+    document.getElementById('cutiMonthFilter').addEventListener('change', renderCutiSection);
+    document.getElementById('btnClearCutiFilter').addEventListener('click', () => {
+      document.getElementById('cutiSearch').value = '';
+      document.getElementById('cutiDivFilter').value = 'ALL';
+      document.getElementById('cutiMonthFilter').value = '';
+      renderCutiSection();
+    });
+
+    document.getElementById('empSearch').addEventListener('input', renderEmployeesTable);
+    document.getElementById('empDivFilter').addEventListener('change', renderEmployeesTable);
+    document.getElementById('empStatusFilter').addEventListener('change', renderEmployeesTable);
+    document.getElementById('btnToggleAddEmp').addEventListener('click', () => {
+      document.getElementById('empId').value = '';
+      document.getElementById('empNama').value = '';
+      document.getElementById('empDivisi').value = '';
+      document.getElementById('empStatus').value = 'Aktif';
+      document.getElementById('empKet').value = '';
+      const card = document.getElementById('empFormCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+    });
+    document.getElementById('btnCancelEmp').addEventListener('click', () => {
+      document.getElementById('empFormCard').style.display = 'none';
+    });
+    document.getElementById('btnSaveEmp').addEventListener('click', async () => {
+      const btn = document.getElementById('btnSaveEmp');
+      btn.disabled = true;
+      try {
+        const res = await apiCall('saveEmployee', {
+          id: document.getElementById('empId').value,
+          nama: document.getElementById('empNama').value,
+          divisi: document.getElementById('empDivisi').value,
+          status: document.getElementById('empStatus').value,
+          keterangan: document.getElementById('empKet').value,
+        });
+        state.employees = res.employees;
+        document.getElementById('empFormCard').style.display = 'none';
+        refreshAllViews();
+        showToast('Data karyawan berhasil disimpan!', 'success');
+      } catch (err) {
+        showToast('Gagal menyimpan karyawan: ' + err, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+    document.querySelectorAll('[data-login-role]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-login-role]').forEach(b => b.classList.toggle('active', b === btn));
+        const uEl = document.getElementById('loginUsername');
+        const targetRole = btn.dataset.loginRole;
+        uEl.placeholder = targetRole === 'HRD' ? 'Username HRD (default: hrd)' : 'Username SPV (default: spv)';
+        if (!uEl.value.trim() || uEl.value.trim().toLowerCase() === 'hrd' || uEl.value.trim().toLowerCase() === 'spv') {
+          uEl.value = targetRole === 'HRD' ? 'hrd' : 'spv';
+        }
+        document.getElementById('loginPassword').focus();
+      });
+    });
+    document.getElementById('btnTogglePass').addEventListener('click', () => {
+      const pEl = document.getElementById('loginPassword');
+      pEl.type = pEl.type === 'password' ? 'text' : 'password';
+    });
+    document.getElementById('btnLogout').addEventListener('click', logoutUser);
+    document.getElementById('btnHrdRefresh').addEventListener('click', initApp);
+    document.getElementById('btnHrdSyncCuti').addEventListener('click', syncCutiAction);
+
+    bootAuth();
+  </script>
+</body>
+</html>
