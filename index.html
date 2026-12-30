@@ -1589,6 +1589,7 @@ Keterangan
         : '';
     };
     const LS_KEY = 'rekap_absensi_webapp_v1';
+    const DATA_CACHE_KEY = 'rekap_absensi_cache_v1';
     const SESSION_KEY = 'rekap_absensi_session_v1';
 
     const state = {
@@ -1601,6 +1602,8 @@ Keterangan
       formStatuses: {}, // { nama: { kode: 'H'|'C'|..., ket: '' } }
       today: getTodayIso(),
       session: null,
+      activeTab: 'hrd',
+      dirtyTabs: { hrd: true, parser: true, form: true, rekap: true, cuti: true, karyawan: true },
     };
 
     function getTodayIso() {
@@ -3740,15 +3743,19 @@ Keterangan
       document.getElementById('divisiDatalist').innerHTML = allDivs.map(d => `<option value="${escapeHtml(d)}"></option>`).join('');
     }
 
+    function renderTabContent(tabName) {
+      if (tabName === 'hrd') renderHrdDashboard();
+      else if (tabName === 'form') syncFormStateFromExisting();
+      else if (tabName === 'rekap') { renderMonitoring(); renderDateRangeRecap(); renderMonthlyRecap(); }
+      else if (tabName === 'cuti') renderCutiSection();
+      else if (tabName === 'karyawan') renderEmployeesTable();
+      state.dirtyTabs[tabName] = false;
+    }
+
     function refreshAllViews() {
       populateDivisionDropdowns();
-      renderHrdDashboard();
-      renderFormEmployees();
-      renderMonitoring();
-      renderDateRangeRecap();
-      renderMonthlyRecap();
-      renderCutiSection();
-      renderEmployeesTable();
+      state.dirtyTabs = { hrd: true, parser: true, form: true, rekap: true, cuti: true, karyawan: true };
+      renderTabContent(state.activeTab || 'hrd');
     }
 
     function switchTab(tabName) {
@@ -3756,13 +3763,12 @@ Keterangan
         const restricted = ['hrd', 'rekap', 'cuti', 'karyawan'];
         if (restricted.includes(tabName)) tabName = 'form';
       }
+      state.activeTab = tabName;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tabName));
-      if (tabName === 'hrd') renderHrdDashboard();
-      if (tabName === 'rekap') { renderMonitoring(); renderDateRangeRecap(); renderMonthlyRecap(); }
-      if (tabName === 'form') syncFormStateFromExisting();
-      if (tabName === 'cuti') renderCutiSection();
-      if (tabName === 'karyawan') renderEmployeesTable();
+      if (state.dirtyTabs[tabName] || tabName === 'form') {
+        renderTabContent(tabName);
+      }
     }
 
     function applyRolePermissions() {
@@ -3839,44 +3845,63 @@ Keterangan
       showLoginScreen();
     }
 
+    function applyInitialDataPayload(data) {
+      state.employees = data.employees || [];
+      state.logs = data.logs || [];
+      state.dailyReports = data.dailyReports || [];
+      state.cutiList = data.cutiList || [];
+      state.cutiConfig = data.cutiConfig || state.cutiConfig;
+      state.today = data.serverDate || getTodayIso();
+
+      if (data.spreadsheetUrl) {
+        const link = document.getElementById('sheetLink');
+        link.href = data.spreadsheetUrl;
+        link.style.display = 'inline-flex';
+      }
+
+      document.getElementById('formTanggal').value = state.today;
+      document.getElementById('monTanggal').value = state.today;
+      document.getElementById('rangeStart').value = (data.serverMonth || state.today.slice(0, 7)) + '-01';
+      document.getElementById('rangeEnd').value = state.today;
+      document.getElementById('rekapBulan').value = data.serverMonth || state.today.slice(0, 7);
+
+      refreshAllViews();
+    }
+
     async function initApp() {
       const modeText = document.getElementById('modeText');
       const modeDot = document.getElementById('modeDot');
-      if (isGas) {
-        modeText.textContent = 'Terhubung Google Sheets';
-        modeDot.className = 'mode-dot';
-      } else if (getExternalApiUrl()) {
-        modeText.textContent = 'Terhubung Backend API';
-        modeDot.className = 'mode-dot';
+      const hasExternal = Boolean(getExternalApiUrl());
+      const onlineLabel = isGas ? 'Terhubung Google Sheets' : (hasExternal ? 'Terhubung Backend API' : 'Mode Preview Lokal');
+
+      // Render instan dari cache lokal (0ms) sambil mengambil data terbaru di background
+      if (isGas || hasExternal) {
+        modeText.textContent = 'Menyegarkan data...';
+        modeDot.className = 'mode-dot demo';
+        try {
+          const cachedRaw = localStorage.getItem(DATA_CACHE_KEY);
+          if (cachedRaw) {
+            const cachedData = JSON.parse(cachedRaw);
+            if (cachedData && Array.isArray(cachedData.employees) && cachedData.employees.length) {
+              applyInitialDataPayload(cachedData);
+            }
+          }
+        } catch (e) {}
       } else {
-        modeText.textContent = 'Mode Preview Lokal';
+        modeText.textContent = onlineLabel;
         modeDot.className = 'mode-dot demo';
       }
 
       try {
         const data = await apiCall('getInitialData');
-        state.employees = data.employees || [];
-        state.logs = data.logs || [];
-        state.dailyReports = data.dailyReports || [];
-        state.cutiList = data.cutiList || [];
-        state.cutiConfig = data.cutiConfig || state.cutiConfig;
-        state.today = data.serverDate || getTodayIso();
-
-        if (data.spreadsheetUrl) {
-          const link = document.getElementById('sheetLink');
-          link.href = data.spreadsheetUrl;
-          link.style.display = 'inline-flex';
+        applyInitialDataPayload(data);
+        if (isGas || hasExternal) {
+          modeText.textContent = onlineLabel;
+          modeDot.className = 'mode-dot';
+          try { localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
         }
-
-        document.getElementById('formTanggal').value = state.today;
-        document.getElementById('monTanggal').value = state.today;
-        document.getElementById('rangeStart').value = (data.serverMonth || state.today.slice(0, 7)) + '-01';
-        document.getElementById('rangeEnd').value = state.today;
-        document.getElementById('rekapBulan').value = data.serverMonth || state.today.slice(0, 7);
-
-        refreshAllViews();
-        syncFormStateFromExisting();
       } catch (err) {
+        modeText.textContent = 'Gagal sinkron';
         showToast('Gagal memuat data awal: ' + err, 'error');
       }
     }
